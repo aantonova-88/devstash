@@ -1,12 +1,11 @@
-import Link from "next/link"
 import { redirect } from "next/navigation"
-import { FolderOpen, Star } from "lucide-react"
+import { Star } from "lucide-react"
 import { auth } from "@/auth"
 import { getRecentCollections } from "@/lib/db/collections"
 import { getFavoriteItems } from "@/lib/db/items"
 import { relativeDay } from "@/lib/utils"
+import { FavoriteCollections } from "@/components/favorites/FavoriteCollections"
 import { FavoriteItems } from "@/components/favorites/FavoriteItems"
-import { FAVORITE_ROW, FavoritesSection } from "@/components/favorites/FavoritesSection"
 
 export default async function FavoritesPage() {
   const session = await auth()
@@ -40,35 +39,26 @@ export default async function FavoritesPage() {
           </div>
         )}
 
-        {/* Rendered even when empty: it owns the drawer, which must stay open
-            when the last favorite item is unstarred from inside it. Day labels
-            are made here because they depend on the time zone, so rendering
-            them in a client component could mismatch on hydration. */}
+        {/* Both are rendered even when empty, to keep their chosen sort.
+            FavoriteItems also owns the drawer, which must stay open when the
+            last favorite item is unstarred from inside it. Both lists are
+            already newest first, which the client's sorting relies on. Day
+            labels are made here because they depend on the time zone, so
+            making them in a client component could mismatch on hydration. */}
         <FavoriteItems
           items={items.map(({ updatedAt, ...item }) => ({
             ...item,
             dateLabel: relativeDay(updatedAt),
           }))}
         />
-
-        {collections.length > 0 && (
-          <FavoritesSection title="Collections" count={collections.length}>
-            {collections.map((collection) => (
-              <li key={collection.id}>
-                <Link href={`/collections/${collection.id}`} className={FAVORITE_ROW}>
-                  <FolderOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate">{collection.name}</span>
-                  <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
-                    {collection.itemCount} {collection.itemCount === 1 ? "item" : "items"}
-                  </span>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">
-                    {relativeDay(collection.updatedAt)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </FavoritesSection>
-        )}
+        <FavoriteCollections
+          collections={collections.map(({ id, name, itemCount, updatedAt }) => ({
+            id,
+            name,
+            itemCount,
+            dateLabel: relativeDay(updatedAt),
+          }))}
+        />
       </div>
     </main>
   )

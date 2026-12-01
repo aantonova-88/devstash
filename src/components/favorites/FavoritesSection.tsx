@@ -5,17 +5,22 @@ export const FAVORITE_ROW =
 interface FavoritesSectionProps {
   title: string
   count: number
+  /** Shown at the right of the heading. */
+  action: React.ReactNode
   /** `<li>` rows. */
   children: React.ReactNode
 }
 
 /** One titled, bordered list on the favorites page. */
-export function FavoritesSection({ title, count, children }: FavoritesSectionProps) {
+export function FavoritesSection({ title, count, action, children }: FavoritesSectionProps) {
   return (
     <section className="space-y-2">
-      <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {title} ({count})
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {title} ({count})
+        </h2>
+        {action}
+      </div>
       <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
         {children}
       </ul>
