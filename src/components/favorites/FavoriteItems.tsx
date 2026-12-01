@@ -3,16 +3,20 @@
 import { useState } from "react"
 import { File } from "lucide-react"
 import { FAVORITE_ROW, FavoritesSection } from "@/components/favorites/FavoritesSection"
+import { SortSelect } from "@/components/favorites/SortSelect"
 import { ItemDrawer } from "@/components/items/ItemDrawer"
+import { ITEM_SORT_OPTIONS, sortFavoriteItems, type ItemSort } from "@/lib/favorites-sort"
 import { ICON_MAP } from "@/lib/icons"
 import type { FavoriteItem } from "@/lib/db/items"
 
 interface FavoriteItemsProps {
+  /** Newest first; see `sortFavoriteItems`. */
   items: (Omit<FavoriteItem, "updatedAt"> & { dateLabel: string })[]
 }
 
-/** The favorite items list and the drawer its rows open. */
+/** The favorite items list, its sort, and the drawer its rows open. */
 export function FavoriteItems({ items }: FavoriteItemsProps) {
+  const [sort, setSort] = useState<ItemSort>("newest")
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
 
@@ -24,8 +28,19 @@ export function FavoriteItems({ items }: FavoriteItemsProps) {
   return (
     <>
       {items.length > 0 && (
-        <FavoritesSection title="Items" count={items.length}>
-          {items.map((item) => {
+        <FavoritesSection
+          title="Items"
+          count={items.length}
+          action={
+            <SortSelect
+              label="Sort items by"
+              value={sort}
+              options={ITEM_SORT_OPTIONS}
+              onChange={setSort}
+            />
+          }
+        >
+          {sortFavoriteItems(items, sort).map((item) => {
             const Icon = ICON_MAP[item.type.icon] ?? File
             return (
               <li key={item.id}>

@@ -1,16 +1,33 @@
-# Current Feature
+# Current Feature: Favorites Sorting
 
 ## Status
 
-None
+In Progress
 
 ## Goals
 
-None
+- On `/favorites`, the Items and Collections lists each have their own sort dropdown at the right of their heading, and sort separately
+- **Items:** Newest (default), Oldest, Name A-Z, Name Z-A and Type
+- **Collections:** the same options except Type, as collections have no item type
+- **Name:** ignores case and uses natural number order ("Item 2" before "Item 10")
+- **Type:** grouped by type name, A to Z, then sorted by name within each type
+- The dropdown button is small, monospace and only as wide as its text; the menu lines up with its left edge and ticks the current sort
+- Sorting happens in the browser: no page reload, server request or URL change
+- The chosen sorts stay in place when the drawer opens or closes, or when an item is unstarred or edited in it; the drawer stays open if its row moves or disappears
+- Each dropdown works by keyboard, has its own accessible name, and is hidden when its list is empty
+- The headings and dropdowns fit at 375px without sideways scrolling
+- Unit tests cover the sorting logic
 
 ## Notes
 
-None
+- Inline description, no spec file: "Add client-side sorting to the favorites page. We should be able to sort by name, date and item type"
+- **Changed after the first version** to match the user's screenshot: that version had one dropdown beside the page title for both lists (Date / Name / Item type), in a shared `FavoritesView` client component, since removed. The screenshot does not show the Collections menu open, so leaving out Type there is an assumption
+- Builds on the Favorites Page, which is merged into `main` (see the end of History)
+- **Date:** the server already returns both lists newest first (by `updatedAt`, as nothing stores when something was favorited), so Newest keeps that order and Oldest reverses it. The browser needs no timestamps, and the day labels are still made on the server
+- **Sorting code:** pure functions in `src/lib/favorites-sort.ts` that do not change the arrays they are given, because those are props. A fixed-locale `Intl.Collator` keeps the order independent of the browser's language, and equal names stay newest first
+- **State:** each list component holds its own sort and is always rendered, so its sort survives the list being empty. `FavoriteItems` also owns the drawer, which must stay open when the last item is unstarred
+- **Control:** uses the existing shadcn `select`
+- Not included: remembering the sort after leaving or reloading the page, filters, pagination, and sorting on other pages
 
 ## History
 
