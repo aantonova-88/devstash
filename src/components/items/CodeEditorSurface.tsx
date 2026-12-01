@@ -1,14 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import Editor, { loader, type OnMount } from "@monaco-editor/react"
+import Editor, { loader, type BeforeMount, type OnMount } from "@monaco-editor/react"
+import { useEditorPreferences } from "@/components/settings/EditorPreferencesContext"
 import {
-  CODE_EDITOR_LINE_HEIGHT,
   CODE_EDITOR_MAX_HEIGHT,
   CODE_EDITOR_PADDING,
-  MONACO_DARK_THEME,
-  MONACO_THEME_NAME,
+  CUSTOM_MONACO_THEMES,
   MONACO_VS_PATH,
+  editorLineHeight,
 } from "@/lib/monaco"
 
 /**
@@ -38,6 +38,9 @@ export function CodeEditorSurface({
   onChange,
   ariaLabel,
 }: CodeEditorSurfaceProps) {
+  const { preferences } = useEditorPreferences()
+  const lineHeight = editorLineHeight(preferences.fontSize)
+
   // Estimate from the line count so the box opens at roughly its final size;
   // `onMount` corrects it against monaco's real content height (which accounts
   // for wrapping) on the same frame the editor becomes visible.
@@ -46,15 +49,19 @@ export function CodeEditorSurface({
       CODE_EDITOR_MAX_HEIGHT,
       Math.max(
         minHeight,
-        value.split("\n").length * CODE_EDITOR_LINE_HEIGHT + CODE_EDITOR_PADDING * 2,
+        value.split("\n").length * lineHeight + CODE_EDITOR_PADDING * 2,
       ),
     ),
   )
 
-  const handleMount: OnMount = (editor, monaco) => {
-    monaco.editor.defineTheme(MONACO_THEME_NAME, MONACO_DARK_THEME)
-    monaco.editor.setTheme(MONACO_THEME_NAME)
+  // Themes must exist before the editor is created with one of them.
+  const handleBeforeMount: BeforeMount = (monaco) => {
+    for (const [name, theme] of Object.entries(CUSTOM_MONACO_THEMES)) {
+      monaco.editor.defineTheme(name, theme)
+    }
+  }
 
+  const handleMount: OnMount = (editor) => {
     // Fluid height: follow monaco's own content height, clamped to the max. With
     // `scrollBeyondLastLine` off the content height is the real height of the
     // code, so short snippets render without dead space and long ones scroll.
@@ -75,7 +82,8 @@ export function CodeEditorSurface({
       value={value}
       language={language}
       height={height}
-      theme={MONACO_THEME_NAME}
+      theme={preferences.theme}
+      beforeMount={handleBeforeMount}
       onMount={handleMount}
       onChange={(next) => onChange?.(next ?? "")}
       loading={
@@ -89,8 +97,8 @@ export function CodeEditorSurface({
         domReadOnly: readOnly,
         ariaLabel,
         fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
-        fontSize: 12,
-        lineHeight: CODE_EDITOR_LINE_HEIGHT,
+        fontSize: preferences.fontSize,
+        lineHeight,
         padding: { top: CODE_EDITOR_PADDING, bottom: CODE_EDITOR_PADDING },
         lineNumbersMinChars: 3,
         lineDecorationsWidth: 8,
@@ -103,8 +111,8 @@ export function CodeEditorSurface({
           verticalScrollbarSize: 10,
           horizontalScrollbarSize: 10,
         },
-        // A snippet store, not an IDE: no suggestions, hovers or minimap.
-        minimap: { enabled: false },
+        // A snippet store, not an IDE: no suggestions or hovers.
+        minimap: { enabled: preferences.minimap },
         hover: { enabled: "off" },
         quickSuggestions: false,
         suggestOnTriggerCharacters: false,
@@ -121,10 +129,11 @@ export function CodeEditorSurface({
         selectionHighlight: false,
         renderLineHighlight: readOnly ? "none" : "line",
         renderWhitespace: "selection",
-        // Horizontal scrolling inside an already-scrolling panel is worse than
-        // wrapping at these widths, so wrap and keep one scroll axis.
-        wordWrap: "on",
-        tabSize: 2,
+        wordWrap: preferences.wordWrap ? "on" : "off",
+        tabSize: preferences.tabSize,
+        // Otherwise monaco guesses the tab size from the content and ignores
+        // the user's choice.
+        detectIndentation: false,
         automaticLayout: true,
       }}
     />

@@ -1,8 +1,9 @@
 import type { editor } from "monaco-editor"
+import type { EditorTheme } from "@/lib/validation/editor-preferences"
 
 /**
- * Monaco configuration for the code editor: the loader path, the dark theme and
- * the free-text -> language-id resolver.
+ * Monaco configuration for the code editor: the loader path, the custom themes
+ * and the free-text -> language-id resolver.
  *
  * Type-only import of `monaco-editor` above — this module must stay free of
  * runtime monaco imports so it can be unit tested in Vitest's `node`
@@ -13,15 +14,16 @@ import type { editor } from "monaco-editor"
 /** Where `scripts/copy-monaco.mjs` puts monaco's AMD distribution. */
 export const MONACO_VS_PATH = "/monaco/vs"
 
-export const MONACO_THEME_NAME = "devstash-dark"
-
 /** Editor grows with its content up to this, then scrolls. */
 export const CODE_EDITOR_MAX_HEIGHT = 400
 
 /** Vertical breathing room inside the editor, included in its content height. */
 export const CODE_EDITOR_PADDING = 12
 
-export const CODE_EDITOR_LINE_HEIGHT = 20
+/** Line height in pixels, in proportion to the font: 20px at the default 12px. */
+export function editorLineHeight(fontSize: number): number {
+  return Math.round((fontSize * 5) / 3)
+}
 
 /**
  * `Item.language` is free text the user types ("TypeScript", "ts", "bash"), but
@@ -100,75 +102,107 @@ export function fallbackLanguageForSlug(slug: string): string {
 }
 
 /**
- * Dark theme built from the app's own palette rather than monaco's stock
- * `vs-dark`.
- *
- * The greys are the exact hex equivalents of the `.dark` oklch tokens in
- * `globals.css` (which are Tailwind's neutral scale: `oklch(0.269 0 0)` is
- * `#262626`, and so on) — monaco themes only accept hex, so they cannot read
- * the CSS custom properties. `editor.background` is fully transparent so the
- * surrounding Tailwind surface shows through and there is one less palette
- * value to keep in sync.
- *
- * Token colors reuse the system item type colors from `prisma/seed.ts`, so the
- * highlighting belongs to the same palette as the type badges and card borders.
+ * Definitions for the selectable themes monaco does not ship; `vs-dark` is built
+ * in. Both inherit `vs-dark` for anything not listed. Monaco only accepts hex
+ * colors. Bracket pair colors are set explicitly, since they are on by default
+ * and would otherwise keep vs-dark's gold.
  */
-export const MONACO_DARK_THEME: editor.IStandaloneThemeData = {
-  base: "vs-dark",
-  inherit: true,
-  rules: [
-    { token: "", foreground: "e5e5e5" },
-    { token: "comment", foreground: "737373", fontStyle: "italic" },
-    { token: "keyword", foreground: "8b5cf6" },
-    { token: "keyword.operator", foreground: "a1a1a1" },
-    { token: "operator", foreground: "a1a1a1" },
-    { token: "string", foreground: "10b981" },
-    { token: "string.escape", foreground: "34d399" },
-    { token: "regexp", foreground: "34d399" },
-    { token: "number", foreground: "f97316" },
-    { token: "constant", foreground: "f97316" },
-    { token: "type", foreground: "3b82f6" },
-    { token: "type.identifier", foreground: "3b82f6" },
-    { token: "key", foreground: "3b82f6" },
-    { token: "attribute.name", foreground: "3b82f6" },
-    { token: "attribute.value", foreground: "10b981" },
-    { token: "tag", foreground: "ec4899" },
-    { token: "delimiter", foreground: "a1a1a1" },
-    { token: "variable", foreground: "e5e5e5" },
-    { token: "variable.predefined", foreground: "ec4899" },
-    { token: "function", foreground: "fde047" },
-    { token: "identifier", foreground: "e5e5e5" },
-    { token: "metatag", foreground: "8b5cf6" },
-    { token: "annotation", foreground: "8b5cf6" },
-    { token: "invalid", foreground: "ef4444" },
-  ],
-  colors: {
-    "editor.background": "#00000000",
-    "editor.foreground": "#e5e5e5",
-    "editorLineNumber.foreground": "#525252",
-    "editorLineNumber.activeForeground": "#a1a1a1",
-    "editorCursor.foreground": "#e5e5e5",
-    "editor.selectionBackground": "#404040",
-    "editor.inactiveSelectionBackground": "#2626267f",
-    "editor.lineHighlightBackground": "#ffffff08",
-    "editor.lineHighlightBorder": "#00000000",
-    "editorIndentGuide.background1": "#ffffff14",
-    "editorIndentGuide.activeBackground1": "#ffffff2e",
-    "editorWhitespace.foreground": "#404040",
-    "editorBracketMatch.background": "#00000000",
-    "editorBracketMatch.border": "#737373",
-    // Bracket pair colorization is on by default and otherwise inherits
-    // vs-dark's gold/purple, which reads as a foreign palette here.
-    "editorBracketHighlight.foreground1": "#3b82f6",
-    "editorBracketHighlight.foreground2": "#8b5cf6",
-    "editorBracketHighlight.foreground3": "#10b981",
-    "editorBracketHighlight.foreground4": "#f97316",
-    "editorBracketHighlight.foreground5": "#ec4899",
-    "editorBracketHighlight.foreground6": "#fde047",
-    "editorBracketHighlight.unexpectedBracket.foreground": "#ef4444",
-    "scrollbar.shadow": "#00000000",
-    "scrollbarSlider.background": "#ffffff1a",
-    "scrollbarSlider.hoverBackground": "#ffffff2e",
-    "scrollbarSlider.activeBackground": "#ffffff47",
+export const CUSTOM_MONACO_THEMES: Record<
+  Exclude<EditorTheme, "vs-dark">,
+  editor.IStandaloneThemeData
+> = {
+  monokai: {
+    base: "vs-dark",
+    inherit: true,
+    rules: [
+      { token: "", foreground: "f8f8f2" },
+      { token: "comment", foreground: "88846f" },
+      { token: "keyword", foreground: "f92672" },
+      { token: "operator", foreground: "f92672" },
+      { token: "string", foreground: "e6db74" },
+      { token: "string.escape", foreground: "ae81ff" },
+      { token: "regexp", foreground: "e6db74" },
+      { token: "number", foreground: "ae81ff" },
+      { token: "constant", foreground: "ae81ff" },
+      { token: "type", foreground: "66d9ef", fontStyle: "italic" },
+      { token: "key", foreground: "66d9ef" },
+      { token: "string.key.json", foreground: "66d9ef" },
+      { token: "string.value.json", foreground: "e6db74" },
+      { token: "attribute.name", foreground: "a6e22e" },
+      { token: "attribute.value", foreground: "e6db74" },
+      { token: "tag", foreground: "f92672" },
+      { token: "delimiter", foreground: "f8f8f2" },
+      { token: "variable", foreground: "f8f8f2" },
+      { token: "variable.predefined", foreground: "66d9ef" },
+      { token: "function", foreground: "a6e22e" },
+      { token: "metatag", foreground: "f92672" },
+      { token: "annotation", foreground: "a6e22e" },
+      { token: "invalid", foreground: "f44747" },
+    ],
+    colors: {
+      "editor.background": "#272822",
+      "editor.foreground": "#f8f8f2",
+      "editorLineNumber.foreground": "#90908a",
+      "editorLineNumber.activeForeground": "#c2c2bf",
+      "editorCursor.foreground": "#f8f8f0",
+      "editor.selectionBackground": "#575b4f",
+      "editor.lineHighlightBackground": "#3e3d32",
+      "editorIndentGuide.background1": "#464741",
+      "editorIndentGuide.activeBackground1": "#767771",
+      "editorWhitespace.foreground": "#464741",
+      "editorBracketHighlight.foreground1": "#f8f8f2",
+      "editorBracketHighlight.foreground2": "#66d9ef",
+      "editorBracketHighlight.foreground3": "#a6e22e",
+      "editorBracketHighlight.foreground4": "#fd971f",
+      "editorBracketHighlight.foreground5": "#ae81ff",
+      "editorBracketHighlight.foreground6": "#e6db74",
+    },
+  },
+  "github-dark": {
+    base: "vs-dark",
+    inherit: true,
+    rules: [
+      { token: "", foreground: "c9d1d9" },
+      { token: "comment", foreground: "8b949e" },
+      { token: "keyword", foreground: "ff7b72" },
+      { token: "operator", foreground: "ff7b72" },
+      { token: "string", foreground: "a5d6ff" },
+      { token: "string.escape", foreground: "79c0ff" },
+      { token: "regexp", foreground: "7ee787" },
+      { token: "number", foreground: "79c0ff" },
+      { token: "constant", foreground: "79c0ff" },
+      { token: "type", foreground: "ffa657" },
+      { token: "key", foreground: "7ee787" },
+      { token: "string.key.json", foreground: "7ee787" },
+      { token: "string.value.json", foreground: "a5d6ff" },
+      { token: "attribute.name", foreground: "79c0ff" },
+      { token: "attribute.value", foreground: "a5d6ff" },
+      { token: "tag", foreground: "7ee787" },
+      { token: "delimiter", foreground: "c9d1d9" },
+      { token: "variable", foreground: "c9d1d9" },
+      { token: "variable.predefined", foreground: "79c0ff" },
+      { token: "function", foreground: "d2a8ff" },
+      { token: "metatag", foreground: "ff7b72" },
+      { token: "annotation", foreground: "d2a8ff" },
+      { token: "invalid", foreground: "ffa198" },
+    ],
+    colors: {
+      "editor.background": "#0d1117",
+      "editor.foreground": "#c9d1d9",
+      "editorLineNumber.foreground": "#6e7681",
+      "editorLineNumber.activeForeground": "#c9d1d9",
+      "editorCursor.foreground": "#58a6ff",
+      "editor.selectionBackground": "#264f78",
+      "editor.lineHighlightBackground": "#161b22",
+      "editorIndentGuide.background1": "#21262d",
+      "editorIndentGuide.activeBackground1": "#30363d",
+      "editorWhitespace.foreground": "#484f58",
+      "editorBracketHighlight.foreground1": "#79c0ff",
+      "editorBracketHighlight.foreground2": "#56d364",
+      "editorBracketHighlight.foreground3": "#e3b341",
+      "editorBracketHighlight.foreground4": "#ffa198",
+      "editorBracketHighlight.foreground5": "#ff9bce",
+      "editorBracketHighlight.foreground6": "#d2a8ff",
+    },
   },
 }

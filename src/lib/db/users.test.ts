@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
+import { DEFAULT_EDITOR_PREFERENCES } from "@/lib/validation/editor-preferences"
 
 const findUnique = vi.fn()
+const update = vi.fn()
 
 vi.mock("@/lib/prisma", () => ({
-  prisma: { user: { findUnique } },
+  prisma: { user: { findUnique, update } },
 }))
 
-const { getProfileUser } = await import("@/lib/db/users")
+const { getEditorPreferences, getProfileUser, updateEditorPreferences } = await import(
+  "@/lib/db/users"
+)
 
 const ROW = {
   id: "user_1",
@@ -19,6 +23,7 @@ const ROW = {
 
 beforeEach(() => {
   findUnique.mockReset()
+  update.mockReset()
 })
 
 describe("getProfileUser", () => {
@@ -51,5 +56,75 @@ describe("getProfileUser", () => {
   it("returns null for an unknown user", async () => {
     findUnique.mockResolvedValue(null)
     expect(await getProfileUser("missing")).toBeNull()
+  })
+})
+
+describe("getEditorPreferences", () => {
+  it("reads only the preferences column of the given user", async () => {
+    findUnique.mockResolvedValue({ editorPreferences: null })
+    await getEditorPreferences("user_1")
+
+    expect(findUnique).toHaveBeenCalledWith({
+      where: { id: "user_1" },
+      select: { editorPreferences: true },
+    })
+  })
+
+  it("returns stored values, with defaults for the rest", async () => {
+    findUnique.mockResolvedValue({ editorPreferences: { theme: "monokai", tabSize: 3 } })
+
+    expect(await getEditorPreferences("user_1")).toEqual({
+      ...DEFAULT_EDITOR_PREFERENCES,
+      theme: "monokai",
+    })
+  })
+
+  it.each([null, { editorPreferences: null }])("returns the defaults for %j", async (row) => {
+    findUnique.mockResolvedValue(row)
+    expect(await getEditorPreferences("user_1")).toEqual(DEFAULT_EDITOR_PREFERENCES)
+  })
+})
+
+describe("updateEditorPreferences", () => {
+  it("merges the change into the stored preferences and returns the result", async () => {
+    findUnique.mockResolvedValue({ editorPreferences: { theme: "monokai", fontSize: 16 } })
+    const expected = {
+      ...DEFAULT_EDITOR_PREFERENCES,
+      theme: "monokai",
+      fontSize: 16,
+      wordWrap: false,
+    }
+
+    expect(await updateEditorPreferences("user_1", { wordWrap: false })).toEqual(expected)
+    expect(findUnique.mock.calls[0][0].where).toEqual({ id: "user_1" })
+    expect(update.mock.calls[0][0]).toMatchObject({
+      where: { id: "user_1" },
+      data: { editorPreferences: expected },
+    })
+  })
+
+  it("starts from the defaults on the first save", async () => {
+    findUnique.mockResolvedValue({ editorPreferences: null })
+
+    expect(await updateEditorPreferences("user_1", { minimap: true })).toEqual({
+      ...DEFAULT_EDITOR_PREFERENCES,
+      minimap: true,
+    })
+  })
+
+  it("returns null for an unknown user without writing", async () => {
+    findUnique.mockResolvedValue(null)
+
+    expect(await updateEditorPreferences("missing", { minimap: true })).toBeNull()
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it("lets a failed write throw", async () => {
+    findUnique.mockResolvedValue({ editorPreferences: null })
+    update.mockRejectedValue(new Error("connection lost"))
+
+    await expect(updateEditorPreferences("user_1", { minimap: true })).rejects.toThrow(
+      "connection lost"
+    )
   })
 })
