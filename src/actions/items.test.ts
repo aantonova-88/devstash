@@ -5,6 +5,7 @@ const updateItemQuery = vi.fn()
 const deleteItemQuery = vi.fn()
 const createItemQuery = vi.fn()
 const getSystemItemTypeById = vi.fn()
+const setItemFavoriteQuery = vi.fn()
 const revalidatePath = vi.fn()
 const deleteObject = vi.fn()
 const headObject = vi.fn()
@@ -15,13 +16,16 @@ vi.mock("@/lib/db/items", () => ({
   updateItem: updateItemQuery,
   deleteItem: deleteItemQuery,
   createItem: createItemQuery,
+  setItemFavorite: setItemFavoriteQuery,
   getSystemItemTypeById,
 }))
 vi.mock("next/cache", () => ({ revalidatePath }))
 vi.mock("@/lib/r2", () => ({ deleteObject, headObject }))
 vi.mock("@/lib/db/collections", () => ({ ownsCollections }))
 
-const { updateItem, deleteItem, createItem } = await import("@/actions/items")
+const { updateItem, deleteItem, createItem, setItemFavorite } = await import(
+  "@/actions/items"
+)
 
 const INPUT = {
   title: "Renamed hook",
@@ -638,6 +642,76 @@ describe("createItem", () => {
 
     expect(result).toEqual({ success: false, error: "Could not create this item." })
     expect(consoleError).toHaveBeenCalled()
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+})
+
+describe("setItemFavorite", () => {
+  const INPUT_FAVORITE = { id: "id_1", isFavorite: true }
+
+  beforeEach(() => {
+    auth.mockReset()
+    revalidatePath.mockReset()
+    setItemFavoriteQuery.mockReset()
+    auth.mockResolvedValue({ user: { id: "user_1" } })
+    setItemFavoriteQuery.mockResolvedValue(INPUT_FAVORITE)
+  })
+
+  it("returns the saved state and revalidates every shell layout", async () => {
+    const result = await setItemFavorite(INPUT_FAVORITE)
+
+    expect(result).toEqual({ success: true, data: INPUT_FAVORITE })
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
+  })
+
+  it("passes the session user id and the parsed (not raw) input to the query", async () => {
+    await setItemFavorite({ id: " id_1 ", isFavorite: false, userId: "attacker" } as never)
+
+    expect(setItemFavoriteQuery).toHaveBeenCalledWith("user_1", {
+      id: "id_1",
+      isFavorite: false,
+    })
+  })
+
+  it.each([null, {}, { user: {} }])(
+    "rejects an unauthenticated session (%j) without touching the DB",
+    async (session) => {
+      auth.mockResolvedValue(session)
+
+      const result = await setItemFavorite(INPUT_FAVORITE)
+
+      expect(result).toEqual({ success: false, error: "Not authenticated" })
+      expect(setItemFavoriteQuery).not.toHaveBeenCalled()
+      expect(revalidatePath).not.toHaveBeenCalled()
+    }
+  )
+
+  it("rejects invalid input without touching the DB", async () => {
+    const result = await setItemFavorite({ id: "id_1", isFavorite: "yes" } as never)
+
+    expect(result).toEqual({ success: false, error: "Invalid favorite value" })
+    expect(setItemFavoriteQuery).not.toHaveBeenCalled()
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("reports a foreign or unknown id as not found, without revalidating", async () => {
+    setItemFavoriteQuery.mockResolvedValue(null)
+
+    const result = await setItemFavorite(INPUT_FAVORITE)
+
+    expect(result).toEqual({ success: false, error: "Item not found" })
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("logs a DB error and returns a generic message without revalidating", async () => {
+    const error = new Error("connection lost")
+    setItemFavoriteQuery.mockRejectedValue(error)
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const result = await setItemFavorite(INPUT_FAVORITE)
+
+    expect(result).toEqual({ success: false, error: "Could not update favorites." })
+    expect(log).toHaveBeenCalledWith("setItemFavorite failed", error)
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 })

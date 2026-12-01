@@ -20,6 +20,7 @@ const {
   getCollectionById,
   updateCollection,
   deleteCollection,
+  setCollectionFavorite,
 } = await import(
   "@/lib/db/collections"
 )
@@ -269,5 +270,52 @@ describe("deleteCollection", () => {
     del.mockRejectedValue(prismaError("P1001"))
 
     await expect(deleteCollection("user-1", "col-1")).rejects.toThrow("P1001")
+  })
+})
+
+describe("setCollectionFavorite", () => {
+  const UPDATED_AT = new Date("2026-01-01T00:00:00Z")
+
+  it.each([true, false])("writes isFavorite: %s and keeps updatedAt", async (isFavorite) => {
+    findFirst.mockResolvedValue({ updatedAt: UPDATED_AT })
+    update.mockResolvedValue({ id: "id_1", isFavorite })
+
+    const result = await setCollectionFavorite("user_1", { id: "id_1", isFavorite })
+
+    expect(result).toEqual({ id: "id_1", isFavorite })
+    expect(update.mock.calls[0][0].data).toEqual({ isFavorite, updatedAt: UPDATED_AT })
+  })
+
+  it("scopes both the read and the write to the user", async () => {
+    findFirst.mockResolvedValue({ updatedAt: UPDATED_AT })
+
+    await setCollectionFavorite("user_1", { id: "id_1", isFavorite: true })
+
+    const where = { id: "id_1", userId: "user_1" }
+    expect(findFirst.mock.calls[0][0].where).toEqual(where)
+    expect(update.mock.calls[0][0].where).toEqual(where)
+  })
+
+  it("returns null without writing for a foreign or unknown id", async () => {
+    findFirst.mockResolvedValue(null)
+
+    expect(await setCollectionFavorite("user_1", { id: "id_1", isFavorite: true })).toBeNull()
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it("returns null when the row is deleted between the read and the write", async () => {
+    findFirst.mockResolvedValue({ updatedAt: UPDATED_AT })
+    update.mockRejectedValue(Object.assign(new Error("gone"), { code: "P2025" }))
+
+    expect(await setCollectionFavorite("user_1", { id: "id_1", isFavorite: true })).toBeNull()
+  })
+
+  it("rethrows any other database error", async () => {
+    findFirst.mockResolvedValue({ updatedAt: UPDATED_AT })
+    update.mockRejectedValue(Object.assign(new Error("boom"), { code: "P2002" }))
+
+    await expect(
+      setCollectionFavorite("user_1", { id: "id_1", isFavorite: true })
+    ).rejects.toThrow("boom")
   })
 })

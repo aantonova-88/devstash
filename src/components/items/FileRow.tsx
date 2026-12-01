@@ -2,11 +2,15 @@
 
 import { Download, type LucideIcon } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
+import { FavoriteButton } from "@/components/favorites/FavoriteButton"
+import { useFavorite } from "@/components/favorites/useFavorite"
 import { cn, formatDate, formatFileSize } from "@/lib/utils"
 
 interface FileRowProps {
   item: {
+    id: string
     title: string
+    isFavorite: boolean
     fileUrl: string | null
     fileName: string | null
     fileSize: number | null
@@ -18,8 +22,14 @@ interface FileRowProps {
   onSelect: () => void
 }
 
-/** One row of the file list: icon, name, size, upload date and a download link. */
+/** One row of the file list: icon, name, size, upload date, favorite star and a download link. */
 export function FileRow({ item, icon: Icon, onSelect }: FileRowProps) {
+  const { isFavorite, toggleFavorite } = useFavorite({
+    kind: "item",
+    id: item.id,
+    isFavorite: item.isFavorite,
+  })
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault()
@@ -58,6 +68,13 @@ export function FileRow({ item, icon: Icon, onSelect }: FileRowProps) {
           <span className="sm:w-28 sm:shrink-0">{formatDate(item.createdAt)}</span>
         </div>
       </div>
+
+      <FavoriteButton
+        name={item.title}
+        isFavorite={isFavorite}
+        onToggle={toggleFavorite}
+        size="icon"
+      />
 
       {item.fileUrl && (
         // Both handlers stop at the link: a click would otherwise open the

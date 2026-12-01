@@ -6,6 +6,7 @@ import {
   createItem as createItemQuery,
   deleteItem as deleteItemQuery,
   getSystemItemTypeById,
+  setItemFavorite as setItemFavoriteQuery,
   updateItem as updateItemQuery,
 } from "@/lib/db/items"
 import { ownsCollections } from "@/lib/db/collections"
@@ -22,6 +23,11 @@ import {
   type CreateItemInput,
   type UpdateItemInput,
 } from "@/lib/validation/item"
+import {
+  setFavoriteSchema,
+  type FavoriteState,
+  type SetFavoriteInput,
+} from "@/lib/validation/favorite"
 import type { DeletedItem, ItemDetail } from "@/lib/db/items"
 
 export type ActionResult<T> =
@@ -216,5 +222,37 @@ async function resolveUploadedFile(
       fileName: stored.fileName ?? key.slice(key.lastIndexOf("/") + 1),
       fileSize: stored.size,
     },
+  }
+}
+
+/**
+ * Mark an item as a favorite, or unmark it. Ownership is enforced by the query,
+ * scoped to the session user.
+ */
+export async function setItemFavorite(
+  input: SetFavoriteInput
+): Promise<ActionResult<FavoriteState>> {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Not authenticated" }
+    }
+
+    const parsed = setFavoriteSchema.safeParse(input)
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0].message }
+    }
+
+    const favorite = await setItemFavoriteQuery(session.user.id, parsed.data)
+    if (!favorite) {
+      return { success: false, error: "Item not found" }
+    }
+
+    revalidatePath("/", "layout")
+
+    return { success: true, data: favorite }
+  } catch (err) {
+    console.error("setItemFavorite failed", err)
+    return { success: false, error: "Could not update favorites." }
   }
 }
