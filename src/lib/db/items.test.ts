@@ -35,6 +35,7 @@ const {
   getProfileStats,
   getSearchItems,
   setItemFavorite,
+  getFavoriteItems,
 } = await import("@/lib/db/items")
 
 const TYPE = {
@@ -928,6 +929,38 @@ describe("getItemsByCollection", () => {
     const json = JSON.stringify(item)
     expect(json).not.toContain("user_1/files/abc.pdf")
     expect(json).not.toContain("userId")
+  })
+})
+
+describe("getFavoriteItems", () => {
+  it("selects only the displayed fields of the user's favorites, newest first", async () => {
+    findMany.mockResolvedValue([])
+
+    await getFavoriteItems("user_1")
+
+    expect(findMany).toHaveBeenCalledWith({
+      where: { userId: "user_1", isFavorite: true },
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+        type: { select: { name: true, icon: true, color: true } },
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    })
+  })
+
+  it("returns the rows, or an empty list when nothing is a favorite", async () => {
+    const row = {
+      id: "item_1",
+      title: "useDebounce hook",
+      updatedAt: new Date("2026-05-02T09:00:00.000Z"),
+      type: { name: "Snippet", icon: "Code", color: "#3b82f6" },
+    }
+    findMany.mockResolvedValueOnce([row]).mockResolvedValueOnce([])
+
+    expect(await getFavoriteItems("user_1")).toEqual([row])
+    expect(await getFavoriteItems("user_1")).toEqual([])
   })
 })
 

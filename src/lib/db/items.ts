@@ -270,6 +270,30 @@ export async function getCollectionTypeCounts(
     }))
 }
 
+export interface FavoriteItem {
+  id: string
+  title: string
+  updatedAt: Date
+  type: { name: string; icon: string; color: string }
+}
+
+/**
+ * The user's favorite items, most recently updated first, with only what the
+ * favorites page shows — never the content or the R2 key.
+ */
+export async function getFavoriteItems(userId: string): Promise<FavoriteItem[]> {
+  return prisma.item.findMany({
+    where: { userId, isFavorite: true },
+    select: {
+      id: true,
+      title: true,
+      updatedAt: true,
+      type: { select: { name: true, icon: true, color: true } },
+    },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+  })
+}
+
 export interface SearchItem {
   id: string
   title: string

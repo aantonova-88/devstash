@@ -38,7 +38,8 @@ export default {
         path.startsWith("/profile") ||
         path.startsWith("/settings") ||
         path.startsWith("/items") ||
-        path.startsWith("/collections")
+        path.startsWith("/collections") ||
+        path.startsWith("/favorites")
 
       if (isProtected) {
         return isLoggedIn
