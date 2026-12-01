@@ -88,21 +88,16 @@ export default async function CollectionPage({
         </div>
       ) : (
         <>
-          {others.length > 0 && <ItemGrid items={others} />}
-
-          {images.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="text-sm font-semibold">Images</h2>
-              <ItemGrid items={images} />
-            </section>
-          )}
-
-          {files.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="text-sm font-semibold">Files</h2>
-              <ItemGrid items={files} layout="list" />
-            </section>
-          )}
+          <ItemGrid items={others} />
+          <ItemGrid
+            items={images}
+            heading={<h2 className="text-sm font-semibold">Images</h2>}
+          />
+          <ItemGrid
+            items={files}
+            layout="list"
+            heading={<h2 className="text-sm font-semibold">Files</h2>}
+          />
 
           <Pagination basePath={basePath} page={page} totalPages={pages} />
         </>

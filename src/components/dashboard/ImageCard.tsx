@@ -4,6 +4,7 @@ import Image from "next/image"
 import { type LucideIcon } from "lucide-react"
 import { FavoriteButton } from "@/components/favorites/FavoriteButton"
 import { useFavorite } from "@/components/favorites/useFavorite"
+import { PinnedIcon } from "@/components/items/PinnedIcon"
 import { cn, relativeTime } from "@/lib/utils"
 
 interface ImageCardProps {
@@ -11,6 +12,7 @@ interface ImageCardProps {
     id: string
     title: string
     isFavorite: boolean
+    isPinned: boolean
     fileUrl: string
     type: { name: string; color: string }
     lastUsedAt?: string | null
@@ -67,6 +69,7 @@ export function ImageCard({ item, icon: Icon, onSelect }: ImageCardProps) {
         <h3 className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight">
           {item.title}
         </h3>
+        {item.isPinned && <PinnedIcon />}
         <span className="text-[11px] text-muted-foreground shrink-0">
           {relativeTime(item.lastUsedAt ?? item.updatedAt)}
         </span>

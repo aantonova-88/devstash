@@ -13,6 +13,7 @@ interface ItemDrawerViewProps {
   onEdit: () => void
   onDeleted: () => void
   onFavoriteSaved: (isFavorite: boolean) => void
+  onPinSaved: (isPinned: boolean) => void
 }
 
 /** Read-only body of the item drawer: content, metadata, tags and actions. */
@@ -21,6 +22,7 @@ export function ItemDrawerView({
   onEdit,
   onDeleted,
   onFavoriteSaved,
+  onPinSaved,
 }: ItemDrawerViewProps) {
   async function copyContent() {
     // A file's URL is a same-origin proxy path, which is no use on a clipboard;
@@ -58,6 +60,7 @@ export function ItemDrawerView({
         onEdit={onEdit}
         onDeleted={onDeleted}
         onFavoriteSaved={onFavoriteSaved}
+        onPinSaved={onPinSaved}
       />
     </>
   )

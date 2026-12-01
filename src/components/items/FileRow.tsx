@@ -4,6 +4,7 @@ import { Download, type LucideIcon } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { FavoriteButton } from "@/components/favorites/FavoriteButton"
 import { useFavorite } from "@/components/favorites/useFavorite"
+import { PinnedIcon } from "@/components/items/PinnedIcon"
 import { cn, formatDate, formatFileSize } from "@/lib/utils"
 
 interface FileRowProps {
@@ -11,6 +12,7 @@ interface FileRowProps {
     id: string
     title: string
     isFavorite: boolean
+    isPinned: boolean
     fileUrl: string | null
     fileName: string | null
     fileSize: number | null
@@ -55,7 +57,10 @@ export function FileRow({ item, icon: Icon, onSelect }: FileRowProps) {
       {/* Stacked on mobile; size and date become their own columns from `sm`. */}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{item.title}</p>
+          <div className="flex items-center gap-1.5">
+            <p className="truncate text-sm font-medium">{item.title}</p>
+            {item.isPinned && <PinnedIcon />}
+          </div>
           {item.fileName && item.fileName !== item.title && (
             <p className="truncate text-xs text-muted-foreground">{item.fileName}</p>
           )}
