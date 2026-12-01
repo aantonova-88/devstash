@@ -1,16 +1,38 @@
-# Current Feature
+# Current Feature: Editor Preferences Settings
 
 ## Status
 
-None
+In Progress
 
 ## Goals
 
-None
+- Add an editor preferences section to `/settings` with these controls:
+  - Font size dropdown
+  - Tab size dropdown
+  - Word wrap toggle (default: on)
+  - Minimap toggle (default: off)
+  - Theme dropdown: `vs-dark`, `monokai`, `github-dark` (default: `vs-dark`)
+- Store preferences in a JSON column `editorPreferences` on the `User` model
+- Create and run a migration for the column (never `db push`)
+- Create a server action to update the preferences
+- Auto-save on change, with no save button, and show a success toast on save
+- Create `EditorPreferencesContext` for client components
+- Apply the saved preferences to the Monaco editor component
 
 ## Notes
 
-None
+- Spec: `context/features/editor-settings-spec.md`
+- **Theme (decided at start):** `vs-dark` replaces the editor's own `devstash-dark` theme, as the spec asks, so existing users' editors change appearance. `monokai` and `github-dark` are not built into Monaco and need theme definitions in `src/lib/monaco.ts`
+- **Background:** `devstash-dark` has a transparent background so the `bg-muted/40` frame in `CodeEditor` shows through. The new themes use their own backgrounds
+- **Font size and tab size (decided at start):** 12, 13, 14, 16, 18 and 20px (default 12), and 2, 4 and 8 (default 2). The defaults match the current editor
+- **Line height:** `CODE_EDITOR_LINE_HEIGHT` is fixed at 20 and also feeds the initial height estimate in `CodeEditorSurface`, so it must scale with the font size
+- **Where settings apply:** options are hard-coded in `src/components/items/CodeEditorSurface.tsx`. Only snippets and commands use Monaco; the markdown editor is not affected
+- **Provider:** the top bar's create dialog, the global search drawer and the page drawers all render inside `DashboardShell`, so the provider belongs there (as with `CollectionOptionsProvider`). The shell is rendered by five layouts (dashboard, items, collections, profile, settings), and each must supply the preferences
+- **Validation:** use one shared Zod schema. Stored JSON must also be parsed safely on read, with missing or invalid values falling back to defaults. The action must take the user id from the session
+- **Rapid changes:** because each change auto-saves, quick successive changes must not overwrite each other, and a failed save needs an error toast and a rollback
+- **UI primitives:** there is no `Select` or `Switch` in `src/components/ui` yet. When adding them with shadcn, keep the generated `from "cn"` import and do not let the generator overwrite `button.tsx`
+- **Migration:** apply to the Neon **development** branch only. Production needs `prisma migrate deploy` before the new code starts
+- **Tests:** cover the schema and defaults, the safe parser, the database query, the server action, and any new pure Monaco helpers. Verify the UI in the browser
 
 ## History
 

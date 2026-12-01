@@ -3,6 +3,7 @@ import { auth } from "@/auth"
 import { getProfileUser } from "@/lib/db/users"
 import { ChangePasswordCard } from "@/components/profile/ChangePasswordCard"
 import { DeleteAccountCard } from "@/components/profile/DeleteAccountCard"
+import { EditorPreferencesCard } from "@/components/settings/EditorPreferencesCard"
 
 export default async function SettingsPage() {
   const session = await auth()
@@ -17,9 +18,15 @@ export default async function SettingsPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Update your security settings and manage your account.
+          Customize the code editor and manage your account.
         </p>
       </div>
+
+      {/* Editor preferences */}
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold">Editor</h2>
+        <EditorPreferencesCard />
+      </section>
 
       {/* Account actions */}
       <section className="space-y-3">

@@ -1,10 +1,12 @@
 import { describe, it, expect } from "vitest"
 import {
   CODE_EDITOR_MAX_HEIGHT,
-  MONACO_DARK_THEME,
+  CUSTOM_MONACO_THEMES,
+  editorLineHeight,
   fallbackLanguageForSlug,
   resolveMonacoLanguage,
 } from "@/lib/monaco"
+import { EDITOR_FONT_SIZES, EDITOR_THEMES } from "@/lib/validation/editor-preferences"
 import { LANGUAGE_SLUGS } from "@/lib/validation/item"
 
 describe("resolveMonacoLanguage", () => {
@@ -99,31 +101,51 @@ describe("fallbackLanguageForSlug", () => {
   })
 })
 
-describe("MONACO_DARK_THEME", () => {
-  it("inherits vs-dark so unlisted tokens still get a dark-appropriate color", () => {
-    expect(MONACO_DARK_THEME.base).toBe("vs-dark")
-    expect(MONACO_DARK_THEME.inherit).toBe(true)
+describe("CUSTOM_MONACO_THEMES", () => {
+  it("defines every selectable theme except the built-in vs-dark", () => {
+    expect(["vs-dark", ...Object.keys(CUSTOM_MONACO_THEMES)].sort()).toEqual(
+      [...EDITOR_THEMES].sort(),
+    )
   })
 
-  it("keeps the editor background transparent so the surface shows through", () => {
-    expect(MONACO_DARK_THEME.colors["editor.background"]).toBe("#00000000")
+  describe.each(Object.entries(CUSTOM_MONACO_THEMES))("%s", (_name, theme) => {
+    it("inherits vs-dark so unlisted tokens still get a dark-appropriate color", () => {
+      expect(theme.base).toBe("vs-dark")
+      expect(theme.inherit).toBe(true)
+    })
+
+    it("sets its own opaque background", () => {
+      expect(theme.colors["editor.background"]).toMatch(/^#[0-9a-f]{6}$/)
+    })
+
+    it("uses only hex colors, which is all monaco accepts", () => {
+      for (const [key, value] of Object.entries(theme.colors)) {
+        expect(value, key).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/)
+      }
+
+      for (const rule of theme.rules) {
+        if (rule.foreground) expect(rule.foreground, rule.token).toMatch(/^[0-9a-f]{6}$/)
+      }
+    })
+
+    it("themes all six bracket pair colors, which otherwise inherit vs-dark's gold", () => {
+      for (let i = 1; i <= 6; i++) {
+        expect(theme.colors[`editorBracketHighlight.foreground${i}`]).toBeDefined()
+      }
+    })
+  })
+})
+
+describe("editorLineHeight", () => {
+  it("keeps the original 20px at the default 12px font", () => {
+    expect(editorLineHeight(12)).toBe(20)
   })
 
-  it("uses only hex colors, which is all monaco accepts", () => {
-    // The app's own tokens are oklch; anything copied across unconverted would
-    // be dropped silently by monaco rather than erroring.
-    for (const [key, value] of Object.entries(MONACO_DARK_THEME.colors)) {
-      expect(value, key).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/)
-    }
-
-    for (const rule of MONACO_DARK_THEME.rules) {
-      if (rule.foreground) expect(rule.foreground, rule.token).toMatch(/^[0-9a-f]{6}$/)
-    }
-  })
-
-  it("themes all six bracket pair colors, which otherwise inherit vs-dark's gold", () => {
-    for (let i = 1; i <= 6; i++) {
-      expect(MONACO_DARK_THEME.colors[`editorBracketHighlight.foreground${i}`]).toBeDefined()
+  it("returns a whole number that leaves room for every font size", () => {
+    for (const fontSize of EDITOR_FONT_SIZES) {
+      const lineHeight = editorLineHeight(fontSize)
+      expect(Number.isInteger(lineHeight)).toBe(true)
+      expect(lineHeight).toBeGreaterThanOrEqual(fontSize * 1.5)
     }
   })
 })

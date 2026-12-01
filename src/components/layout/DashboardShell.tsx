@@ -4,14 +4,17 @@ import { useState } from "react"
 import { Sidebar, type SidebarUser } from "@/components/layout/Sidebar"
 import { TopBar } from "@/components/layout/TopBar"
 import { CollectionOptionsProvider } from "@/components/collections/CollectionOptions"
+import { EditorPreferencesProvider } from "@/components/settings/EditorPreferencesContext"
 import type { SearchItem, SidebarItemType } from "@/lib/db/items"
 import type { CollectionWithMeta } from "@/lib/db/collections"
+import type { EditorPreferences } from "@/lib/validation/editor-preferences"
 
 interface DashboardShellProps {
   children: React.ReactNode
   itemTypes: SidebarItemType[]
   collections: CollectionWithMeta[]
   searchItems: SearchItem[]
+  editorPreferences: EditorPreferences
   user: SidebarUser
 }
 
@@ -20,6 +23,7 @@ export function DashboardShell({
   itemTypes,
   collections,
   searchItems,
+  editorPreferences,
   user,
 }: DashboardShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -27,26 +31,28 @@ export function DashboardShell({
 
   return (
     <CollectionOptionsProvider collections={collections}>
-      <div className="flex h-full overflow-hidden">
-        <Sidebar
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
-          mobileOpen={mobileSidebarOpen}
-          onMobileOpenChange={setMobileSidebarOpen}
-          itemTypes={itemTypes}
-          collections={collections}
-          user={user}
-        />
-        <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-          <TopBar
+      <EditorPreferencesProvider serverPreferences={editorPreferences}>
+        <div className="flex h-full overflow-hidden">
+          <Sidebar
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+            mobileOpen={mobileSidebarOpen}
+            onMobileOpenChange={setMobileSidebarOpen}
             itemTypes={itemTypes}
-            searchItems={searchItems}
             collections={collections}
-            onMobileMenuClick={() => setMobileSidebarOpen(true)}
+            user={user}
           />
-          {children}
+          <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+            <TopBar
+              itemTypes={itemTypes}
+              searchItems={searchItems}
+              collections={collections}
+              onMobileMenuClick={() => setMobileSidebarOpen(true)}
+            />
+            {children}
+          </div>
         </div>
-      </div>
+      </EditorPreferencesProvider>
     </CollectionOptionsProvider>
   )
 }
