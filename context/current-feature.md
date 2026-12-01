@@ -1,16 +1,32 @@
-# Current Feature
+# Current Feature: Pinned Items
 
 ## Status
 
-None
+In Progress
 
 ## Goals
 
-None
+- Add a `toggleItemPin` server action (auth, Zod validation, user-scoped query, `{ success, data, error }`)
+- Make the Pin button in the item drawer work (it is currently `disabled`)
+- Update the button immediately on click, and roll back if the save fails
+- Show a toast on both success and error
+- Show pinned items at the top of item listings and in the dashboard's Pinned section
+- Follow the favorite button pattern
+- Items only, not collections
+- Show a static pin icon (not a button) on pinned items in `ItemCard`, `ImageCard` and `FileRow`
+- Add unit tests for the new action, query and schema
 
 ## Notes
 
-None
+- Spec: `context/features/pinned-spec.md`
+- `Item.isPinned` already exists, so no migration is needed.
+- **Decided: add a pin icon to all three cards.** The spec says the icon on `ItemCard` "remains", but no card had one. The user chose to add a non-interactive one to `ItemCard`, `ImageCard` and `FileRow`. `isPinned` is already in `ItemWithMeta`.
+- **Sorting already works:** `/items/[type]` and `/collections/[id]` share `listOrderBy`, which puts `isPinned` first, and `getPinnedItems` feeds the dashboard's Pinned section. Collection pages group each page's items into cards, Images and Files, so pinned items come first within each block. The dashboard's Recent list and `/favorites` have their own order; proposed: leave both as they are.
+- **Favorite pattern to follow:** `setItemFavorite` (action and query), `setFavoriteSchema` and `useFavorite`. Despite its name, `toggleItemPin` should take the wanted state (`{ id, isPinned }`), so a repeated click cannot invert it. The query should keep `updatedAt` unchanged and return `null` for missing and foreign ids alike. The action should call `revalidatePath("/", "layout")`.
+- **Differs from favorites:** pinning also shows a success toast; favorites only show errors.
+- **Keep the drawer's copy current:** revalidation does not reach the item the drawer fetched. As with `isFavorite`, use the page's `isPinned` when available, otherwise the drawer's copy, updated after each save; also abort any in-flight refetch of the same item.
+- **Risk: the drawer may close on unpin.** The dashboard only renders the Pinned section when it has items, and that section's `ItemGrid` owns the drawer. Unpinning the last item from there would unmount both, so the drawer needs to stay mounted, as `FavoriteItems` does on `/favorites`.
+- The Pinned section's "Manage →" button does nothing today and is not in the spec, so it is out of scope.
 
 ## History
 

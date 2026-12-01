@@ -19,12 +19,15 @@ interface ItemDrawerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   /**
-   * The item's favorite state on the page behind the drawer, if it is there.
-   * Preferred over the drawer's own fetched copy, which a star toggled on the
-   * card does not update.
+   * The item's favorite and pinned state on the page behind the drawer, if it
+   * is there. Preferred over the drawer's own fetched copy, which changes made
+   * elsewhere, such as a star toggled on the card, do not update.
    */
   isFavorite?: boolean
+  isPinned?: boolean
 }
+
+type ItemFlags = Pick<ItemDetail, "isFavorite" | "isPinned">
 
 interface LoadedDetail {
   id: string
@@ -32,7 +35,13 @@ interface LoadedDetail {
   error?: string
 }
 
-export function ItemDrawer({ itemId, open, onOpenChange, isFavorite }: ItemDrawerProps) {
+export function ItemDrawer({
+  itemId,
+  open,
+  onOpenChange,
+  isFavorite,
+  isPinned,
+}: ItemDrawerProps) {
   const [detail, setDetail] = useState<LoadedDetail | null>(null)
   const fetchRef = useRef<{ id: string; controller: AbortController } | null>(null)
 
@@ -63,14 +72,14 @@ export function ItemDrawer({ itemId, open, onOpenChange, isFavorite }: ItemDrawe
     return () => controller.abort()
   }, [open, itemId])
 
-  function handleFavoriteSaved(id: string, saved: boolean) {
+  function handleFlagSaved(id: string, saved: Partial<ItemFlags>) {
     // A reopened drawer shows its cached copy while refetching. That response
     // may have been read before this save, so it must not overwrite it. The id
     // is checked because the drawer may have moved on to another item by now.
     if (fetchRef.current?.id === id) fetchRef.current.controller.abort()
     setDetail((prev) =>
       prev?.id === id && prev.item
-        ? { ...prev, item: { ...prev.item, isFavorite: saved } }
+        ? { ...prev, item: { ...prev.item, ...saved } }
         : prev
     )
   }
@@ -89,10 +98,14 @@ export function ItemDrawer({ itemId, open, onOpenChange, isFavorite }: ItemDrawe
         ) : current?.item ? (
           <ItemDrawerBody
             key={current.item.id}
-            item={{ ...current.item, isFavorite: isFavorite ?? current.item.isFavorite }}
+            item={{
+              ...current.item,
+              isFavorite: isFavorite ?? current.item.isFavorite,
+              isPinned: isPinned ?? current.item.isPinned,
+            }}
             onSaved={(item) => setDetail({ id: item.id, item })}
             onDeleted={() => onOpenChange(false)}
-            onFavoriteSaved={handleFavoriteSaved}
+            onFlagSaved={handleFlagSaved}
           />
         ) : (
           <ItemDrawerSkeleton />
@@ -106,12 +119,12 @@ function ItemDrawerBody({
   item,
   onSaved,
   onDeleted,
-  onFavoriteSaved,
+  onFlagSaved,
 }: {
   item: ItemDetail
   onSaved: (item: ItemDetail) => void
   onDeleted: () => void
-  onFavoriteSaved: (id: string, isFavorite: boolean) => void
+  onFlagSaved: (id: string, saved: Partial<ItemFlags>) => void
 }) {
   const Icon = ICON_MAP[item.type.icon] ?? File
   const [editing, setEditing] = useState(false)
@@ -148,7 +161,8 @@ function ItemDrawerBody({
           item={item}
           onEdit={() => setEditing(true)}
           onDeleted={onDeleted}
-          onFavoriteSaved={(isFavorite) => onFavoriteSaved(item.id, isFavorite)}
+          onFavoriteSaved={(isFavorite) => onFlagSaved(item.id, { isFavorite })}
+          onPinSaved={(isPinned) => onFlagSaved(item.id, { isPinned })}
         />
       )}
     </>

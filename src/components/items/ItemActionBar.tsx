@@ -5,6 +5,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { FavoriteButton } from "@/components/favorites/FavoriteButton"
 import { useFavorite } from "@/components/favorites/useFavorite"
 import { DeleteItemDialog } from "@/components/items/DeleteItemDialog"
+import { usePin } from "@/components/items/usePin"
 import { cn } from "@/lib/utils"
 import type { ItemDetail } from "@/lib/db/items"
 
@@ -14,6 +15,7 @@ interface ItemActionBarProps {
   onEdit: () => void
   onDeleted: () => void
   onFavoriteSaved: (isFavorite: boolean) => void
+  onPinSaved: (isPinned: boolean) => void
 }
 
 /** Footer actions of the drawer's view mode. */
@@ -23,6 +25,7 @@ export function ItemActionBar({
   onEdit,
   onDeleted,
   onFavoriteSaved,
+  onPinSaved,
 }: ItemActionBarProps) {
   const hasCopyableContent = Boolean(item.content ?? item.url)
   const { isFavorite, toggleFavorite } = useFavorite({
@@ -31,9 +34,12 @@ export function ItemActionBar({
     isFavorite: item.isFavorite,
     onSaved: onFavoriteSaved,
   })
+  const { isPinned, togglePin } = usePin({
+    id: item.id,
+    isPinned: item.isPinned,
+    onSaved: onPinSaved,
+  })
 
-  // Pinning needs a mutation that has not been written yet; until then the
-  // button shows state but stays inert.
   return (
     <div className="flex items-center gap-2 border-t border-border p-4">
       <FavoriteButton
@@ -46,11 +52,13 @@ export function ItemActionBar({
       <Button
         variant="outline"
         size="icon"
-        disabled
-        aria-pressed={item.isPinned}
-        aria-label={item.isPinned ? "Unpin item" : "Pin item"}
+        // The name stays fixed: `aria-pressed` already announces the state.
+        aria-label={`Pin ${item.title}`}
+        aria-pressed={isPinned}
+        title={isPinned ? "Unpin" : "Pin"}
+        onClick={togglePin}
       >
-        <Pin className={cn(item.isPinned && "fill-primary text-primary")} />
+        <Pin className={cn(isPinned && "fill-primary text-primary")} />
       </Button>
 
       {item.fileUrl ? (

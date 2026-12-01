@@ -35,6 +35,7 @@ const {
   getProfileStats,
   getSearchItems,
   setItemFavorite,
+  toggleItemPin,
   getFavoriteItems,
 } = await import("@/lib/db/items")
 
@@ -1056,6 +1057,53 @@ describe("setItemFavorite", () => {
 
     await expect(
       setItemFavorite("user_1", { id: "id_1", isFavorite: true })
+    ).rejects.toThrow("boom")
+  })
+})
+
+describe("toggleItemPin", () => {
+  const UPDATED_AT = new Date("2026-01-01T00:00:00Z")
+
+  it.each([true, false])("writes isPinned: %s and keeps updatedAt", async (isPinned) => {
+    findFirst.mockResolvedValue({ updatedAt: UPDATED_AT })
+    update.mockResolvedValue({ id: "id_1", isPinned })
+
+    const result = await toggleItemPin("user_1", { id: "id_1", isPinned })
+
+    expect(result).toEqual({ id: "id_1", isPinned })
+    expect(update.mock.calls[0][0].data).toEqual({ isPinned, updatedAt: UPDATED_AT })
+  })
+
+  it("scopes both the read and the write to the user", async () => {
+    findFirst.mockResolvedValue({ updatedAt: UPDATED_AT })
+
+    await toggleItemPin("user_1", { id: "id_1", isPinned: true })
+
+    const where = { id: "id_1", userId: "user_1" }
+    expect(findFirst.mock.calls[0][0].where).toEqual(where)
+    expect(update.mock.calls[0][0].where).toEqual(where)
+  })
+
+  it("returns null without writing for a foreign or unknown id", async () => {
+    findFirst.mockResolvedValue(null)
+
+    expect(await toggleItemPin("user_1", { id: "id_1", isPinned: true })).toBeNull()
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it("returns null when the row is deleted between the read and the write", async () => {
+    findFirst.mockResolvedValue({ updatedAt: UPDATED_AT })
+    update.mockRejectedValue(Object.assign(new Error("gone"), { code: "P2025" }))
+
+    expect(await toggleItemPin("user_1", { id: "id_1", isPinned: true })).toBeNull()
+  })
+
+  it("rethrows any other database error", async () => {
+    findFirst.mockResolvedValue({ updatedAt: UPDATED_AT })
+    update.mockRejectedValue(Object.assign(new Error("boom"), { code: "P2002" }))
+
+    await expect(
+      toggleItemPin("user_1", { id: "id_1", isPinned: true })
     ).rejects.toThrow("boom")
   })
 })

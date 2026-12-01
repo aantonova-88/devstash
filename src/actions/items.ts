@@ -7,6 +7,7 @@ import {
   deleteItem as deleteItemQuery,
   getSystemItemTypeById,
   setItemFavorite as setItemFavoriteQuery,
+  toggleItemPin as toggleItemPinQuery,
   updateItem as updateItemQuery,
 } from "@/lib/db/items"
 import { ownsCollections } from "@/lib/db/collections"
@@ -28,6 +29,7 @@ import {
   type FavoriteState,
   type SetFavoriteInput,
 } from "@/lib/validation/favorite"
+import { togglePinSchema, type PinState, type TogglePinInput } from "@/lib/validation/pin"
 import type { DeletedItem, ItemDetail } from "@/lib/db/items"
 
 export type ActionResult<T> =
@@ -254,5 +256,38 @@ export async function setItemFavorite(
   } catch (err) {
     console.error("setItemFavorite failed", err)
     return { success: false, error: "Could not update favorites." }
+  }
+}
+
+/**
+ * Pin or unpin one item. Like `setItemFavorite`, it saves the state it is given
+ * rather than flipping the stored one. Every layout is revalidated because any
+ * item list may reorder.
+ */
+export async function toggleItemPin(
+  input: TogglePinInput
+): Promise<ActionResult<PinState>> {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Not authenticated" }
+    }
+
+    const parsed = togglePinSchema.safeParse(input)
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0].message }
+    }
+
+    const pin = await toggleItemPinQuery(session.user.id, parsed.data)
+    if (!pin) {
+      return { success: false, error: "Item not found" }
+    }
+
+    revalidatePath("/", "layout")
+
+    return { success: true, data: pin }
+  } catch (err) {
+    console.error("toggleItemPin failed", err)
+    return { success: false, error: "Could not update pin." }
   }
 }

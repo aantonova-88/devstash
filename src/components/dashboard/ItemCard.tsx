@@ -4,6 +4,7 @@ import { Copy, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { FavoriteButton } from "@/components/favorites/FavoriteButton"
 import { useFavorite } from "@/components/favorites/useFavorite"
+import { PinnedIcon } from "@/components/items/PinnedIcon"
 import { cn, relativeTime } from "@/lib/utils"
 import { copyToClipboard } from "@/lib/clipboard"
 
@@ -12,6 +13,7 @@ interface ItemCardProps {
     id: string
     title: string
     isFavorite: boolean
+    isPinned: boolean
     content?: string | null
     url?: string | null
     language?: string | null
@@ -74,6 +76,7 @@ export function ItemCard({ item, icon: Icon, onSelect }: ItemCardProps) {
           {item.type.name}
         </div>
         <div className="-my-1 flex shrink-0 items-center gap-1">
+          {item.isPinned && <PinnedIcon />}
           {copyValue && <CopyButton value={copyValue} title={item.title} />}
           <FavoriteButton
             name={item.title}

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { searchPreview } from "@/lib/search"
 import { DASHBOARD_RECENT_ITEMS_LIMIT, type PageWindow } from "@/lib/pagination"
 import type { FavoriteState } from "@/lib/validation/favorite"
+import type { PinState } from "@/lib/validation/pin"
 import type { Prisma } from "@/generated/prisma/client"
 
 export interface SidebarItemType {
@@ -536,35 +537,53 @@ export async function updateItem(
 }
 
 /**
- * Set whether an item owned by `userId` is a favorite, or return null for a
- * foreign or unknown id.
+ * Write one flag on an item owned by `userId`. Returns false for a foreign or
+ * unknown id.
  *
  * Prisma bumps `@updatedAt` on every update unless it is given a value, and
- * starring must not reorder lists or make a card look freshly edited — so the
+ * starring or pinning must not make an item look freshly edited — so the
  * current value is read first and written back. Ownership is in the write's
  * own `where` too, not just the read's.
  */
-export async function setItemFavorite(
+async function setItemFlag(
   userId: string,
-  { id, isFavorite }: FavoriteState
-): Promise<FavoriteState | null> {
+  id: string,
+  flag: { isFavorite: boolean } | { isPinned: boolean }
+): Promise<boolean> {
   const current = await prisma.item.findFirst({
     where: { id, userId },
     select: { updatedAt: true },
   })
-  if (!current) return null
+  if (!current) return false
 
   try {
-    return await prisma.item.update({
+    await prisma.item.update({
       where: { id, userId },
-      data: { isFavorite, updatedAt: current.updatedAt },
-      select: { id: true, isFavorite: true },
+      data: { ...flag, updatedAt: current.updatedAt },
+      select: { id: true },
     })
+    return true
   } catch (err) {
     // Deleted between the read and the write.
-    if ((err as { code?: string }).code === "P2025") return null
+    if ((err as { code?: string }).code === "P2025") return false
     throw err
   }
+}
+
+/** Set whether an item is a favorite; null for a foreign or unknown id. */
+export async function setItemFavorite(
+  userId: string,
+  { id, isFavorite }: FavoriteState
+): Promise<FavoriteState | null> {
+  return (await setItemFlag(userId, id, { isFavorite })) ? { id, isFavorite } : null
+}
+
+/** Set whether an item is pinned; null for a foreign or unknown id. */
+export async function toggleItemPin(
+  userId: string,
+  { id, isPinned }: PinState
+): Promise<PinState | null> {
+  return (await setItemFlag(userId, id, { isPinned })) ? { id, isPinned } : null
 }
 
 export interface DeletedItem {

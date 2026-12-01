@@ -71,8 +71,10 @@ export default async function DashboardPage() {
       </div>
 
       {/* Pinned */}
-      {pinnedItems.length > 0 && (
-        <section className="space-y-3">
+      <ItemGrid
+        items={pinnedItems}
+        className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+        heading={
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Pin className="h-4 w-4 text-muted-foreground" />
@@ -82,12 +84,8 @@ export default async function DashboardPage() {
               Manage →
             </button>
           </div>
-          <ItemGrid
-            items={pinnedItems}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-          />
-        </section>
-      )}
+        }
+      />
 
       {/* Collections */}
       <section className="space-y-3">

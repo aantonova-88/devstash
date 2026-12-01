@@ -6,6 +6,7 @@ const deleteItemQuery = vi.fn()
 const createItemQuery = vi.fn()
 const getSystemItemTypeById = vi.fn()
 const setItemFavoriteQuery = vi.fn()
+const toggleItemPinQuery = vi.fn()
 const revalidatePath = vi.fn()
 const deleteObject = vi.fn()
 const headObject = vi.fn()
@@ -17,13 +18,14 @@ vi.mock("@/lib/db/items", () => ({
   deleteItem: deleteItemQuery,
   createItem: createItemQuery,
   setItemFavorite: setItemFavoriteQuery,
+  toggleItemPin: toggleItemPinQuery,
   getSystemItemTypeById,
 }))
 vi.mock("next/cache", () => ({ revalidatePath }))
 vi.mock("@/lib/r2", () => ({ deleteObject, headObject }))
 vi.mock("@/lib/db/collections", () => ({ ownsCollections }))
 
-const { updateItem, deleteItem, createItem, setItemFavorite } = await import(
+const { updateItem, deleteItem, createItem, setItemFavorite, toggleItemPin } = await import(
   "@/actions/items"
 )
 
@@ -712,6 +714,76 @@ describe("setItemFavorite", () => {
 
     expect(result).toEqual({ success: false, error: "Could not update favorites." })
     expect(log).toHaveBeenCalledWith("setItemFavorite failed", error)
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+})
+
+describe("toggleItemPin", () => {
+  const INPUT_PIN = { id: "id_1", isPinned: true }
+
+  beforeEach(() => {
+    auth.mockReset()
+    revalidatePath.mockReset()
+    toggleItemPinQuery.mockReset()
+    auth.mockResolvedValue({ user: { id: "user_1" } })
+    toggleItemPinQuery.mockResolvedValue(INPUT_PIN)
+  })
+
+  it("returns the saved state and revalidates every shell layout", async () => {
+    const result = await toggleItemPin(INPUT_PIN)
+
+    expect(result).toEqual({ success: true, data: INPUT_PIN })
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
+  })
+
+  it("passes the session user id and the parsed (not raw) input to the query", async () => {
+    await toggleItemPin({ id: " id_1 ", isPinned: false, userId: "attacker" } as never)
+
+    expect(toggleItemPinQuery).toHaveBeenCalledWith("user_1", {
+      id: "id_1",
+      isPinned: false,
+    })
+  })
+
+  it.each([null, {}, { user: {} }])(
+    "rejects an unauthenticated session (%j) without touching the DB",
+    async (session) => {
+      auth.mockResolvedValue(session)
+
+      const result = await toggleItemPin(INPUT_PIN)
+
+      expect(result).toEqual({ success: false, error: "Not authenticated" })
+      expect(toggleItemPinQuery).not.toHaveBeenCalled()
+      expect(revalidatePath).not.toHaveBeenCalled()
+    }
+  )
+
+  it("rejects invalid input without touching the DB", async () => {
+    const result = await toggleItemPin({ id: "id_1", isPinned: "yes" } as never)
+
+    expect(result).toEqual({ success: false, error: "Invalid pin value" })
+    expect(toggleItemPinQuery).not.toHaveBeenCalled()
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("reports a foreign or unknown id as not found, without revalidating", async () => {
+    toggleItemPinQuery.mockResolvedValue(null)
+
+    const result = await toggleItemPin(INPUT_PIN)
+
+    expect(result).toEqual({ success: false, error: "Item not found" })
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("logs a DB error and returns a generic message without revalidating", async () => {
+    const error = new Error("connection lost")
+    toggleItemPinQuery.mockRejectedValue(error)
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const result = await toggleItemPin(INPUT_PIN)
+
+    expect(result).toEqual({ success: false, error: "Could not update pin." })
+    expect(log).toHaveBeenCalledWith("toggleItemPin failed", error)
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 })
