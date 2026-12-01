@@ -1,7 +1,9 @@
 "use client"
 
-import { Copy, Download, Pencil, Pin, Star } from "lucide-react"
+import { Copy, Download, Pencil, Pin } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { FavoriteButton } from "@/components/favorites/FavoriteButton"
+import { useFavorite } from "@/components/favorites/useFavorite"
 import { DeleteItemDialog } from "@/components/items/DeleteItemDialog"
 import { cn } from "@/lib/utils"
 import type { ItemDetail } from "@/lib/db/items"
@@ -11,27 +13,36 @@ interface ItemActionBarProps {
   onCopy: () => void
   onEdit: () => void
   onDeleted: () => void
+  onFavoriteSaved: (isFavorite: boolean) => void
 }
 
 /** Footer actions of the drawer's view mode. */
-export function ItemActionBar({ item, onCopy, onEdit, onDeleted }: ItemActionBarProps) {
+export function ItemActionBar({
+  item,
+  onCopy,
+  onEdit,
+  onDeleted,
+  onFavoriteSaved,
+}: ItemActionBarProps) {
   const hasCopyableContent = Boolean(item.content ?? item.url)
+  const { isFavorite, toggleFavorite } = useFavorite({
+    kind: "item",
+    id: item.id,
+    isFavorite: item.isFavorite,
+    onSaved: onFavoriteSaved,
+  })
 
-  // Favourite and pin need mutations that have not been written yet; until
-  // then they show state but stay inert.
+  // Pinning needs a mutation that has not been written yet; until then the
+  // button shows state but stays inert.
   return (
     <div className="flex items-center gap-2 border-t border-border p-4">
-      <Button
+      <FavoriteButton
+        name={item.title}
+        isFavorite={isFavorite}
+        onToggle={toggleFavorite}
         variant="outline"
         size="icon"
-        disabled
-        aria-pressed={item.isFavorite}
-        aria-label={item.isFavorite ? "Remove from favorites" : "Add to favorites"}
-      >
-        <Star
-          className={cn(item.isFavorite && "fill-primary text-primary")}
-        />
-      </Button>
+      />
       <Button
         variant="outline"
         size="icon"

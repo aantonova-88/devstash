@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { File } from "lucide-react"
 import {
   Sheet,
@@ -18,6 +18,12 @@ interface ItemDrawerProps {
   itemId: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  /**
+   * The item's favorite state on the page behind the drawer, if it is there.
+   * Preferred over the drawer's own fetched copy, which a star toggled on the
+   * card does not update.
+   */
+  isFavorite?: boolean
 }
 
 interface LoadedDetail {
@@ -26,13 +32,15 @@ interface LoadedDetail {
   error?: string
 }
 
-export function ItemDrawer({ itemId, open, onOpenChange }: ItemDrawerProps) {
+export function ItemDrawer({ itemId, open, onOpenChange, isFavorite }: ItemDrawerProps) {
   const [detail, setDetail] = useState<LoadedDetail | null>(null)
+  const fetchRef = useRef<{ id: string; controller: AbortController } | null>(null)
 
   useEffect(() => {
     if (!open || !itemId) return
 
     const controller = new AbortController()
+    fetchRef.current = { id: itemId, controller }
 
     async function load(id: string) {
       try {
@@ -55,6 +63,18 @@ export function ItemDrawer({ itemId, open, onOpenChange }: ItemDrawerProps) {
     return () => controller.abort()
   }, [open, itemId])
 
+  function handleFavoriteSaved(id: string, saved: boolean) {
+    // A reopened drawer shows its cached copy while refetching. That response
+    // may have been read before this save, so it must not overwrite it. The id
+    // is checked because the drawer may have moved on to another item by now.
+    if (fetchRef.current?.id === id) fetchRef.current.controller.abort()
+    setDetail((prev) =>
+      prev?.id === id && prev.item
+        ? { ...prev, item: { ...prev.item, isFavorite: saved } }
+        : prev
+    )
+  }
+
   // Keying the loaded detail by id means a drawer opened on another item shows
   // the skeleton rather than briefly flashing the previous item's content.
   const current = detail?.id === itemId ? detail : null
@@ -69,9 +89,10 @@ export function ItemDrawer({ itemId, open, onOpenChange }: ItemDrawerProps) {
         ) : current?.item ? (
           <ItemDrawerBody
             key={current.item.id}
-            item={current.item}
+            item={{ ...current.item, isFavorite: isFavorite ?? current.item.isFavorite }}
             onSaved={(item) => setDetail({ id: item.id, item })}
             onDeleted={() => onOpenChange(false)}
+            onFavoriteSaved={handleFavoriteSaved}
           />
         ) : (
           <ItemDrawerSkeleton />
@@ -85,10 +106,12 @@ function ItemDrawerBody({
   item,
   onSaved,
   onDeleted,
+  onFavoriteSaved,
 }: {
   item: ItemDetail
   onSaved: (item: ItemDetail) => void
   onDeleted: () => void
+  onFavoriteSaved: (id: string, isFavorite: boolean) => void
 }) {
   const Icon = ICON_MAP[item.type.icon] ?? File
   const [editing, setEditing] = useState(false)
@@ -125,6 +148,7 @@ function ItemDrawerBody({
           item={item}
           onEdit={() => setEditing(true)}
           onDeleted={onDeleted}
+          onFavoriteSaved={(isFavorite) => onFavoriteSaved(item.id, isFavorite)}
         />
       )}
     </>

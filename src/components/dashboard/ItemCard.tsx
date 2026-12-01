@@ -2,12 +2,16 @@
 
 import { Copy, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { FavoriteButton } from "@/components/favorites/FavoriteButton"
+import { useFavorite } from "@/components/favorites/useFavorite"
 import { cn, relativeTime } from "@/lib/utils"
 import { copyToClipboard } from "@/lib/clipboard"
 
 interface ItemCardProps {
   item: {
+    id: string
     title: string
+    isFavorite: boolean
     content?: string | null
     url?: string | null
     language?: string | null
@@ -34,6 +38,11 @@ function contentPreview(content: string) {
 export function ItemCard({ item, icon: Icon, onSelect }: ItemCardProps) {
   const preview = item.content ? contentPreview(item.content) : null
   const copyValue = item.content || item.url
+  const { isFavorite, toggleFavorite } = useFavorite({
+    kind: "item",
+    id: item.id,
+    isFavorite: item.isFavorite,
+  })
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (!onSelect) return
@@ -64,7 +73,14 @@ export function ItemCard({ item, icon: Icon, onSelect }: ItemCardProps) {
           <Icon className="h-3 w-3" />
           {item.type.name}
         </div>
-        {copyValue && <CopyButton value={copyValue} title={item.title} />}
+        <div className="-my-1 flex shrink-0 items-center gap-1">
+          {copyValue && <CopyButton value={copyValue} title={item.title} />}
+          <FavoriteButton
+            name={item.title}
+            isFavorite={isFavorite}
+            onToggle={toggleFavorite}
+          />
+        </div>
       </div>
 
       <h3 className="text-sm font-semibold leading-tight">{item.title}</h3>
@@ -108,7 +124,7 @@ function CopyButton({ value, title }: { value: string; title: string }) {
     <Button
       variant="ghost"
       size="icon-xs"
-      className="-my-1 text-muted-foreground hover:text-foreground"
+      className="text-muted-foreground hover:text-foreground"
       aria-label={`Copy ${title}`}
       onClick={copy}
       // The card's Enter/Space handler would otherwise open the drawer.

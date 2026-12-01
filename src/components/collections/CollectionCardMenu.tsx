@@ -18,15 +18,20 @@ interface CollectionCardMenuProps {
     id: string
     name: string
     description: string | null
-    isFavorite: boolean
   }
+  isFavorite: boolean
+  onToggleFavorite: () => void
 }
 
 /**
  * The 3-dots menu on a collection card. It sits above the card's stretched
  * link, so using it never navigates.
  */
-export function CollectionCardMenu({ collection }: CollectionCardMenuProps) {
+export function CollectionCardMenu({
+  collection,
+  isFavorite,
+  onToggleFavorite,
+}: CollectionCardMenuProps) {
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
@@ -46,10 +51,9 @@ export function CollectionCardMenu({ collection }: CollectionCardMenuProps) {
           <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          {/* Inert until the favorite mutation exists. */}
-          <DropdownMenuItem disabled>
+          <DropdownMenuItem onClick={onToggleFavorite}>
             <Star />
-            {collection.isFavorite ? "Remove from favorites" : "Add to favorites"}
+            {isFavorite ? "Remove from favorites" : "Add to favorites"}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setEditOpen(true)}>
             <Pencil />

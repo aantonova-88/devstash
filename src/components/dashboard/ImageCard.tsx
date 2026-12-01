@@ -2,11 +2,15 @@
 
 import Image from "next/image"
 import { type LucideIcon } from "lucide-react"
+import { FavoriteButton } from "@/components/favorites/FavoriteButton"
+import { useFavorite } from "@/components/favorites/useFavorite"
 import { cn, relativeTime } from "@/lib/utils"
 
 interface ImageCardProps {
   item: {
+    id: string
     title: string
+    isFavorite: boolean
     fileUrl: string
     type: { name: string; color: string }
     lastUsedAt?: string | null
@@ -18,6 +22,12 @@ interface ImageCardProps {
 }
 
 export function ImageCard({ item, icon: Icon, onSelect }: ImageCardProps) {
+  const { isFavorite, toggleFavorite } = useFavorite({
+    kind: "item",
+    id: item.id,
+    isFavorite: item.isFavorite,
+  })
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (!onSelect) return
     if (e.key === "Enter" || e.key === " ") {
@@ -60,6 +70,12 @@ export function ImageCard({ item, icon: Icon, onSelect }: ImageCardProps) {
         <span className="text-[11px] text-muted-foreground shrink-0">
           {relativeTime(item.lastUsedAt ?? item.updatedAt)}
         </span>
+        <FavoriteButton
+          name={item.title}
+          isFavorite={isFavorite}
+          onToggle={toggleFavorite}
+          className="-my-1"
+        />
       </div>
     </div>
   )

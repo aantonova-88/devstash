@@ -46,7 +46,9 @@ export function ItemGrid({
               <span className="w-20 shrink-0 text-right">Size</span>
               <span className="w-28 shrink-0">Uploaded</span>
             </div>
-            <span className="w-9 shrink-0" />
+            {/* Favorite and download buttons. */}
+            <span className="w-8 shrink-0" />
+            <span className="w-8 shrink-0" />
           </div>
           <div className="divide-y divide-border">
             {items.map((item) => (
@@ -80,7 +82,12 @@ export function ItemGrid({
       )}
 
       {/* selectedId is kept on close so the drawer doesn't blank mid-animation */}
-      <ItemDrawer itemId={selectedId} open={open} onOpenChange={setOpen} />
+      <ItemDrawer
+        itemId={selectedId}
+        open={open}
+        onOpenChange={setOpen}
+        isFavorite={items.find((item) => item.id === selectedId)?.isFavorite}
+      />
     </>
   )
 }

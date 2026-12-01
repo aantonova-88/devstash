@@ -4,6 +4,7 @@ const auth = vi.fn()
 const createCollectionQuery = vi.fn()
 const updateCollectionQuery = vi.fn()
 const deleteCollectionQuery = vi.fn()
+const setCollectionFavoriteQuery = vi.fn()
 const revalidatePath = vi.fn()
 
 vi.mock("@/auth", () => ({ auth }))
@@ -11,12 +12,12 @@ vi.mock("@/lib/db/collections", () => ({
   createCollection: createCollectionQuery,
   updateCollection: updateCollectionQuery,
   deleteCollection: deleteCollectionQuery,
+  setCollectionFavorite: setCollectionFavoriteQuery,
 }))
 vi.mock("next/cache", () => ({ revalidatePath }))
 
-const { createCollection, updateCollection, deleteCollection } = await import(
-  "@/actions/collections"
-)
+const { createCollection, updateCollection, deleteCollection, setCollectionFavorite } =
+  await import("@/actions/collections")
 
 const CREATED = { id: "col_1", name: "Docs", description: "Reference links" }
 const UPDATED = { id: "col_1", name: "Docs", description: null, isFavorite: false }
@@ -201,6 +202,76 @@ describe("deleteCollection", () => {
 
     expect(result).toEqual({ success: false, error: "Could not delete this collection." })
     expect(log).toHaveBeenCalledWith("deleteCollection failed", error)
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+})
+
+describe("setCollectionFavorite", () => {
+  const INPUT_FAVORITE = { id: "id_1", isFavorite: true }
+
+  beforeEach(() => {
+    auth.mockReset()
+    revalidatePath.mockReset()
+    setCollectionFavoriteQuery.mockReset()
+    auth.mockResolvedValue({ user: { id: "user_1" } })
+    setCollectionFavoriteQuery.mockResolvedValue(INPUT_FAVORITE)
+  })
+
+  it("returns the saved state and revalidates every shell layout", async () => {
+    const result = await setCollectionFavorite(INPUT_FAVORITE)
+
+    expect(result).toEqual({ success: true, data: INPUT_FAVORITE })
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
+  })
+
+  it("passes the session user id and the parsed (not raw) input to the query", async () => {
+    await setCollectionFavorite({ id: " id_1 ", isFavorite: false, userId: "attacker" } as never)
+
+    expect(setCollectionFavoriteQuery).toHaveBeenCalledWith("user_1", {
+      id: "id_1",
+      isFavorite: false,
+    })
+  })
+
+  it.each([null, {}, { user: {} }])(
+    "rejects an unauthenticated session (%j) without touching the DB",
+    async (session) => {
+      auth.mockResolvedValue(session)
+
+      const result = await setCollectionFavorite(INPUT_FAVORITE)
+
+      expect(result).toEqual({ success: false, error: "Not authenticated" })
+      expect(setCollectionFavoriteQuery).not.toHaveBeenCalled()
+      expect(revalidatePath).not.toHaveBeenCalled()
+    }
+  )
+
+  it("rejects invalid input without touching the DB", async () => {
+    const result = await setCollectionFavorite({ id: "id_1", isFavorite: "yes" } as never)
+
+    expect(result).toEqual({ success: false, error: "Invalid favorite value" })
+    expect(setCollectionFavoriteQuery).not.toHaveBeenCalled()
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("reports a foreign or unknown id as not found, without revalidating", async () => {
+    setCollectionFavoriteQuery.mockResolvedValue(null)
+
+    const result = await setCollectionFavorite(INPUT_FAVORITE)
+
+    expect(result).toEqual({ success: false, error: "Collection not found." })
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("logs a DB error and returns a generic message without revalidating", async () => {
+    const error = new Error("connection lost")
+    setCollectionFavoriteQuery.mockRejectedValue(error)
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const result = await setCollectionFavorite(INPUT_FAVORITE)
+
+    expect(result).toEqual({ success: false, error: "Could not update favorites." })
+    expect(log).toHaveBeenCalledWith("setCollectionFavorite failed", error)
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 })

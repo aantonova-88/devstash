@@ -1,8 +1,8 @@
 import Link from "next/link"
-import { Star, File } from "lucide-react"
-import { cn, relativeTime } from "@/lib/utils"
+import { File } from "lucide-react"
+import { relativeTime } from "@/lib/utils"
 import { ICON_MAP } from "@/lib/icons"
-import { CollectionCardMenu } from "@/components/collections/CollectionCardMenu"
+import { CollectionCardActions } from "@/components/collections/CollectionCardActions"
 
 interface TypeIcon {
   icon: string
@@ -25,8 +25,8 @@ interface CollectionCardProps {
 
 /**
  * The whole card links to the collection through a stretched link — the name's
- * `<Link>` has an `after:` overlay covering the card — so the 3-dots menu can
- * sit above it as a sibling rather than an (invalid) button inside an `<a>`.
+ * `<Link>` has an `after:` overlay covering the card — so the star and 3-dots
+ * menu can sit above it as siblings rather than (invalid) buttons inside an `<a>`.
  */
 export function CollectionCard({ collection }: CollectionCardProps) {
   return (
@@ -44,17 +44,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
               {collection.name}
             </Link>
           </h3>
-          <div className="flex shrink-0 items-center gap-1">
-            <Star
-              className={cn(
-                "h-4 w-4",
-                collection.isFavorite
-                  ? "fill-yellow-400 text-yellow-400"
-                  : "text-muted-foreground/30"
-              )}
-            />
-            <CollectionCardMenu collection={collection} />
-          </div>
+          <CollectionCardActions collection={collection} />
         </div>
         {collection.typeIcons && collection.typeIcons.length > 0 && (
           <div className="flex items-center gap-1">

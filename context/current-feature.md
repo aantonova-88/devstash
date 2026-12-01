@@ -1,16 +1,32 @@
-# Current Feature
+# Current Feature: Favorite Toggle
 
 ## Status
 
-None
+In Progress
 
 ## Goals
 
-None
+- **Item drawer:** the Favorite star in the action bar, currently disabled, toggles the item's favorite state
+- **Item cards:** every item card (`ItemCard`, `ImageCard` and `FileRow`) has a star button that toggles the favorite without opening the drawer, by mouse or by keyboard (Enter / Space)
+- **Collection page:** the Favorite star in the `/collections/[id]` header, currently disabled, toggles the collection's favorite state
+- **Collection cards:** the card's star, currently only an icon, becomes a toggle button, and the Favorite entry in the 3-dots menu works too; neither navigates to the collection
+- The star changes immediately on click; if saving fails, it goes back and an error toast is shown
+- After a toggle, every view agrees: the drawer and the card behind it, the dashboard's favorite counts, and the sidebar's Favorites / Recent groups
+- New server actions for items and collections check the session, validate input with Zod, only change records the user owns, and return `{ success, data, error }`; foreign and unknown ids give the same "not found" error
+- Unit tests cover the new actions, queries and validation
 
 ## Notes
 
-None
+- Inline description, no spec file: "Add a favorite button to the drawer, collection page and cards to toggle". "Cards" is taken to mean both item cards and collection cards
+- `Item.isFavorite` and `Collection.isFavorite` already exist, and both card queries already return them, so no migration is needed
+- The client should send the wanted value (`isFavorite: true` / `false`), not "flip it", so a repeated or out-of-date click cannot end up in the wrong state
+- **`updatedAt`:** both models use `@updatedAt`, so a normal Prisma update would also change that date. Starring something would then move it up lists sorted by `updatedAt` and make its card look just edited. The toggle should leave `updatedAt` unchanged; choose how at `start`, keeping the ownership check in the write itself
+- **Drawer:** it keeps its own fetched copy of the item in `ItemDrawer`, so refreshing the page does not update it. The toggle must update that copy as well as call `router.refresh()`. The search palette has its own `ItemDrawer`, which must work the same way
+- **Clicks and keys:** `ItemCard`, `ImageCard` and `FileRow` are `role="button"` elements that handle Enter / Space, so the star must stop both `click` and `keydown` from reaching them, as the Copy button and download link do. On collection cards the star must sit above the stretched link (`relative z-10`), as the 3-dots menu does
+- `FileRow` has a matching column header in `ItemGrid`; an added star column needs a matching spacer there
+- Star styling is inconsistent today: the drawer uses `fill-primary`, collections use yellow. Use the yellow style everywhere, ideally through one shared star button
+- Use `revalidatePath("/", "layout")`, as the other collection actions do, because the sidebar appears on every page. `useOptimistic` is already used in `EditorPreferencesContext`
+- Out of scope: the Pin button (stays disabled), a favorites page or filter, and sorting favorites first
 
 ## History
 

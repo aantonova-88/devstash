@@ -5,6 +5,7 @@ import { auth } from "@/auth"
 import {
   createCollection as createCollectionQuery,
   deleteCollection as deleteCollectionQuery,
+  setCollectionFavorite as setCollectionFavoriteQuery,
   updateCollection as updateCollectionQuery,
 } from "@/lib/db/collections"
 import {
@@ -13,6 +14,11 @@ import {
   type CreateCollectionInput,
   type UpdateCollectionInput,
 } from "@/lib/validation/collection"
+import {
+  setFavoriteSchema,
+  type FavoriteState,
+  type SetFavoriteInput,
+} from "@/lib/validation/favorite"
 import type { ActionResult } from "@/actions/items"
 import type {
   CollectionSummary,
@@ -112,5 +118,37 @@ export async function deleteCollection(
   } catch (err) {
     console.error("deleteCollection failed", err)
     return { success: false, error: "Could not delete this collection." }
+  }
+}
+
+/**
+ * Mark a collection as a favorite, or unmark it. Ownership is enforced by the query,
+ * scoped to the session user.
+ */
+export async function setCollectionFavorite(
+  input: SetFavoriteInput
+): Promise<ActionResult<FavoriteState>> {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Not authenticated" }
+    }
+
+    const parsed = setFavoriteSchema.safeParse(input)
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0].message }
+    }
+
+    const favorite = await setCollectionFavoriteQuery(session.user.id, parsed.data)
+    if (!favorite) {
+      return { success: false, error: COLLECTION_NOT_FOUND }
+    }
+
+    revalidatePath("/", "layout")
+
+    return { success: true, data: favorite }
+  } catch (err) {
+    console.error("setCollectionFavorite failed", err)
+    return { success: false, error: "Could not update favorites." }
   }
 }
