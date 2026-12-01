@@ -1,7 +1,8 @@
 "use client"
 
-import { Menu } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Menu, Star } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { GlobalSearch } from "@/components/search/GlobalSearch";
 import { CreateCollectionDialog } from "@/components/collections/CreateCollectionDialog";
 import { CreateItemDialog } from "@/components/items/CreateItemDialog";
@@ -30,11 +31,19 @@ export function TopBar({ itemTypes, searchItems, collections, onMobileMenuClick 
         <span className="text-sm font-semibold tracking-tight">DevStash</span>
       </div>
 
-      <div className="flex-1 min-w-0 max-w-sm mx-8">
+      <div className="flex-1 min-w-0 max-w-sm mx-2 sm:mx-8">
         <GlobalSearch items={searchItems} collections={collections} />
       </div>
 
       <div className="flex items-center gap-2">
+        <Link
+          href="/favorites"
+          aria-label="Favorites"
+          title="Favorites"
+          className={buttonVariants({ variant: "ghost", size: "icon" })}
+        >
+          <Star />
+        </Link>
         <CreateCollectionDialog />
         <CreateItemDialog itemTypes={itemTypes} />
       </div>

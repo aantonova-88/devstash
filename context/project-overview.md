@@ -449,6 +449,8 @@ Refer to screenshots below as a base for the dashboard UI. It does not have to b
 /collections               → All collections
 /collections/[id]          → Single collection view (edit / delete / favorite)
 
+/favorites                 → Favorite items and collections
+
 /profile                   → Account details, usage stats
 /settings                  → Account actions: change password, delete account
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
-import { cn, relativeTime, formatDate, formatFileSize } from "@/lib/utils"
+import { cn, relativeTime, relativeDay, formatDate, formatFileSize } from "@/lib/utils"
 
 describe("cn", () => {
   it("joins class names", () => {
@@ -61,6 +61,54 @@ describe("relativeTime", () => {
   it("accepts an ISO string as well as a Date", () => {
     freeze()
     expect(relativeTime(ago(2 * 60 * 60_000).toISOString())).toBe("2h ago")
+  })
+})
+
+describe("relativeDay", () => {
+  // Built from local components, like formatDate's: days are counted in the
+  // runtime's zone.
+  function freeze(now: Date) {
+    vi.useFakeTimers()
+    vi.setSystemTime(now)
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("says Today for any time on the same calendar day", () => {
+    freeze(new Date(2026, 8, 22, 23, 59))
+    expect(relativeDay(new Date(2026, 8, 22, 0, 0))).toBe("Today")
+    expect(relativeDay(new Date(2026, 8, 22, 23, 59))).toBe("Today")
+  })
+
+  it("goes by calendar day, not by 24 hours", () => {
+    freeze(new Date(2026, 8, 22, 0, 5))
+    expect(relativeDay(new Date(2026, 8, 21, 23, 55))).toBe("Yesterday")
+    expect(relativeDay(new Date(2026, 8, 21, 0, 0))).toBe("Yesterday")
+    expect(relativeDay(new Date(2026, 8, 20, 23, 59))).toBe("2 days ago")
+  })
+
+  it("counts days across months, years and clock changes", () => {
+    freeze(new Date(2026, 0, 2, 12))
+    expect(relativeDay(new Date(2025, 11, 27, 12))).toBe("6 days ago")
+
+    vi.setSystemTime(new Date(2026, 11, 1, 12))
+    expect(relativeDay(new Date(2026, 0, 1, 12))).toBe("334 days ago")
+    // Noon to noon across a whole year of clock changes, in any time zone.
+    for (let days = 2; days <= 365; days++) {
+      expect(relativeDay(new Date(2026, 11, 1 - days, 12))).toBe(`${days} days ago`)
+    }
+  })
+
+  it("says Today for a date slightly in the future", () => {
+    freeze(new Date(2026, 8, 22, 23, 59))
+    expect(relativeDay(new Date(2026, 8, 23, 0, 1))).toBe("Today")
+  })
+
+  it("accepts an ISO string", () => {
+    freeze(new Date(2026, 8, 22, 12))
+    expect(relativeDay(new Date(2026, 8, 21, 12).toISOString())).toBe("Yesterday")
   })
 })
 
