@@ -1,16 +1,33 @@
-# Current Feature
+# Current Feature: Homepage Mockup
 
 ## Status
 
-None
+In Progress
 
 ## Goals
 
-None
+- Static marketing homepage prototype in `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`) — plain HTML/CSS/JS, not part of the Next.js app
+- Dark theme with item-type accent colors
+- Fixed top nav (logo, Features / Pricing links, Sign In / Get Started) that becomes more opaque on scroll
+- Hero text: "Stop Losing Your Developer Knowledge" with gradient text, subheadline about scattered knowledge, CTA buttons
+- Hero visual, "chaos to order", three parts side by side:
+  - Chaos container ("Your knowledge today...") with 8 floating icons (Notion, GitHub, Slack, VS Code, browser tabs, terminal, text file, bookmark) that drift, bounce off walls, rotate and pulse subtly, and move away from the mouse — `requestAnimationFrame`
+  - Pulsing CSS arrow in the center
+  - Dashboard preview ("...with DevStash"): sidebar with nav items and a grid of item cards with colored top borders
+- Features: 6 cards (Code Snippets, AI Prompts, Instant Search, Commands, Files & Docs, Collections), each in its type's accent color
+- AI section: "Pro Feature" badge + checklist of AI capabilities on the left, code editor mockup with an "AI Generated Tags" demo on the right
+- Pricing: Free ($0, 50 items, 3 collections) vs Pro ($8/mo, unlimited, AI features) with a "Most Popular" badge, and a monthly / yearly ($72/yr) toggle
+- CTA: "Ready to Organize Your Knowledge?" with a button
+- Footer: logo, link columns, copyright with the current year
+- Sections fade in on scroll
+- Responsive: on mobile the chaos / arrow / dashboard stack vertically, the arrow rotates 90° to point down, and grids go single-column
 
 ## Notes
 
-None
+- Spec: `context/features/homepage-mockup-spec.md`
+- **Uses the app's seeded type colors, not the spec's palette** (user's decision): Snippet `#3b82f6`, Prompt `#8b5cf6`, Command `#f97316`, Note `#fde047`, File `#6b7280`, Image `#ec4899`, Link `#10b981`. The spec had Prompt amber, Command cyan, Note green, File slate and Link indigo; only Snippet and Image matched.
+- Brand logos (Notion, GitHub, Slack, VS Code) are third-party marks — use simple inline SVG/icon representations in a prototype, not copied brand assets.
+- Pure static prototype: no Tailwind, no React, no build step; Vitest scope (`src/lib`, `src/actions`) does not apply, so no unit tests are expected.
 
 ## History
 
