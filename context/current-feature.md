@@ -1,16 +1,31 @@
-# Current Feature
+# Current Feature: Homepage
 
 ## Status
 
-None
+In Progress
 
 ## Goals
 
-None
+- `/` renders the marketing homepage instead of redirecting to `/dashboard`, with `metadata` title/description from the prototype
+- All 8 sections from `prototypes/homepage/` built in Tailwind + shadcn/ui: nav, hero, chaos → order visual, features, AI section, pricing, CTA, footer
+- Server components by default; client components only for `HomeNav` (scroll opacity), `ChaosIcons` (rAF animation), `PricingToggle` (monthly/yearly), `Reveal` (fade-in on scroll) and the AI tag pop-in
+- Section content (features, AI checklist, plans, prices, footer links, chaos icons) lives in `src/components/homepage/content.ts` and is mapped over — no duplicated markup
+- Every link resolves: anchors to `#features` / `#pricing`, Sign In → `/sign-in`, Get Started / Free / Go Pro → `/register`; signed-in visitors get "Go to Dashboard" → `/dashboard` instead
+- Footer keeps only working links (Resources and Company columns dropped, no `href="#"`)
+- Animations respect `prefers-reduced-motion`; content readable without JS
+- Responsive: hero stacks with downward arrow, grids collapse to one column, no horizontal overflow at 375px
+- `project-overview.md` routing table updated for `/`
 
 ## Notes
 
-None
+- Spec: `context/features/homepage-spec.md`; visual reference: `prototypes/homepage/` (left unchanged)
+- `/` is already public — not in `auth.config.ts` protected paths; read the session once with `auth()` and pass `signedIn` down
+- Colors: seeded item type colors + app theme tokens (same as the mockup); feature icons from `lucide-react`, chaos icons keep the prototype's line SVGs (no brand logos)
+- Keyframes as `--animate-*` in `@theme` in `globals.css`; no new CSS file, no `tailwind.config.*`; per-card accent via a CSS variable only
+- Buttons as links via `buttonVariants` (as `SignInForm` does); `Switch` for the billing toggle
+- Extract a shared `Logo` from the sidebar's "ds" mark if practical
+- Go Pro → `/register` since Stripe is not built
+- No unit tests expected unless a pure helper lands in `src/lib`; verify in browser at 1440px and 375px, signed out and signed in
 
 ## History
 
