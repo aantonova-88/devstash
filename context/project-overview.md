@@ -429,7 +429,7 @@ Refer to screenshots below as a base for the dashboard UI. It does not have to b
 ## 10. Routing Structure
 
 ```
-/                          → Redirect to /dashboard
+/                          → Marketing homepage (public; CTAs go to /dashboard when signed in)
 /sign-in                   → Email/password + GitHub OAuth
 /register                  → Sign up
 /verify-email              → "Check your email" after registering

@@ -48,6 +48,43 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Homepage tokens. The type colors mirror the seeded system item types
+ * (prisma/seed.ts); in the app itself those colors come from the database.
+ * `static` because some are only read through `var()` (the `--c` accent), which
+ * Tailwind cannot see, so it would otherwise drop them.
+ */
+@theme static {
+    --color-type-snippet: #3b82f6;
+    --color-type-prompt: #8b5cf6;
+    --color-type-command: #f97316;
+    --color-type-note: #fde047;
+    --color-type-file: #6b7280;
+    --color-type-image: #ec4899;
+    --color-type-link: #10b981;
+
+    --animate-arrow-pulse: arrow-pulse 1.8s ease-in-out infinite;
+
+    @keyframes arrow-pulse {
+        0%,
+        100% {
+            opacity: 0.55;
+            transform: translateX(-4px) scale(0.95);
+        }
+        50% {
+            opacity: 1;
+            transform: translateX(4px) scale(1.08);
+        }
+    }
+}
+
+/* Smooth anchor scrolling on the homepage only, so app navigation is unaffected. */
+@media (prefers-reduced-motion: no-preference) {
+    html:has([data-homepage]) {
+        scroll-behavior: smooth;
+    }
+}
+
 :root {
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
