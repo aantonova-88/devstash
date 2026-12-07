@@ -6,11 +6,7 @@ import { HomeFooter } from "./HomeFooter"
 import { HomeNav } from "./HomeNav"
 import { Pricing } from "./Pricing"
 
-interface HomePageProps {
-  signedIn: boolean
-}
-
-export function HomePage({ signedIn }: HomePageProps) {
+export function HomePage() {
   return (
     <div data-homepage className="min-h-full leading-relaxed">
       <HomeNav />
@@ -18,10 +14,10 @@ export function HomePage({ signedIn }: HomePageProps) {
         <Hero />
         <Features />
         <AiSection />
-        <Pricing signedIn={signedIn} />
+        <Pricing />
         <Cta />
       </main>
-      <HomeFooter signedIn={signedIn} />
+      <HomeFooter />
     </div>
   )
 }

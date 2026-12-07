@@ -1,16 +1,12 @@
 import Link from "next/link"
 import { Container } from "./Container"
 import { Logo } from "./Logo"
-import { footerColumns } from "./content"
-
-interface HomeFooterProps {
-  signedIn: boolean
-}
+import { FOOTER_COLUMNS } from "./content"
 
 const LINK_CLASS =
   "rounded-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
 
-export function HomeFooter({ signedIn }: HomeFooterProps) {
+export function HomeFooter() {
   return (
     <footer className="border-t border-border pt-14 pb-8 text-sm">
       <Container className="grid grid-cols-2 gap-8 sm:grid-cols-[2fr_1fr_1fr]">
@@ -20,7 +16,7 @@ export function HomeFooter({ signedIn }: HomeFooterProps) {
             One fast, searchable, AI-enhanced hub for all your dev knowledge.
           </p>
         </div>
-        {footerColumns(signedIn).map((column) => (
+        {FOOTER_COLUMNS.map((column) => (
           <div key={column.title} className="flex flex-col gap-2.5">
             <h4 className="mb-1 font-semibold">{column.title}</h4>
             {column.links.map((link) =>
