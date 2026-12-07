@@ -136,17 +136,13 @@ export interface FooterLink {
   label: string
 }
 
-export function footerColumns(signedIn: boolean): { title: string; links: FooterLink[] }[] {
-  return [
-    { title: "Product", links: [...SECTION_LINKS] },
-    {
-      title: "Account",
-      links: signedIn
-        ? [{ href: "/dashboard", label: "Dashboard" }]
-        : [
-            { href: "/sign-in", label: "Sign In" },
-            { href: "/register", label: "Get Started" },
-          ],
-    },
-  ]
-}
+export const FOOTER_COLUMNS: { title: string; links: FooterLink[] }[] = [
+  { title: "Product", links: [...SECTION_LINKS] },
+  {
+    title: "Account",
+    links: [
+      { href: "/sign-in", label: "Sign In" },
+      { href: "/register", label: "Get Started" },
+    ],
+  },
+]

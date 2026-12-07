@@ -8,13 +8,7 @@ import { Reveal } from "./Reveal"
 import { SectionHeading } from "./SectionHeading"
 import { FREE_PLAN_FEATURES, PRO_PLAN_FEATURES } from "./content"
 
-interface PricingProps {
-  signedIn: boolean
-}
-
-export function Pricing({ signedIn }: PricingProps) {
-  const ctaHref = signedIn ? "/dashboard" : "/register"
-
+export function Pricing() {
   return (
     <section id="pricing" className="scroll-mt-16 py-18 md:py-24">
       <Container>
@@ -37,7 +31,7 @@ export function Pricing({ signedIn }: PricingProps) {
                   </>
                 }
                 features={FREE_PLAN_FEATURES}
-                cta={{ href: ctaHref, label: "Get Started", variant: "outline" }}
+                cta={{ href: "/register", label: "Get Started", variant: "outline" }}
               />
             </Reveal>
             <Reveal>
@@ -46,7 +40,7 @@ export function Pricing({ signedIn }: PricingProps) {
                 featured
                 price={<ProPrice />}
                 features={PRO_PLAN_FEATURES}
-                cta={{ href: ctaHref, label: "Go Pro", variant: "default" }}
+                cta={{ href: "/register", label: "Go Pro", variant: "default" }}
               />
             </Reveal>
           </div>
