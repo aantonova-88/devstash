@@ -1,6 +1,7 @@
 import type { NextAuthConfig } from "next-auth"
 import GitHub from "next-auth/providers/github"
 import Credentials from "next-auth/providers/credentials"
+import { SIGNED_IN_HOME, isProtectedPath, isSignedOutOnlyPath } from "@/lib/auth-routes"
 
 export default {
   providers: [
@@ -31,18 +32,13 @@ export default {
       return session
     },
     authorized({ auth, request: { nextUrl } }) {
-      const isLoggedIn = !!auth?.user
       const path = nextUrl.pathname
-      const isProtected =
-        path.startsWith("/dashboard") ||
-        path.startsWith("/profile") ||
-        path.startsWith("/settings") ||
-        path.startsWith("/items") ||
-        path.startsWith("/collections") ||
-        path.startsWith("/favorites")
+      if (isProtectedPath(path)) return !!auth?.user
 
-      if (isProtected) {
-        return isLoggedIn
+      // Require the id the protected layouts check, so a token without one
+      // cannot bounce between /sign-in and /dashboard.
+      if (isSignedOutOnlyPath(path) && auth?.user?.id) {
+        return Response.redirect(new URL(SIGNED_IN_HOME, nextUrl))
       }
       return true
     },
