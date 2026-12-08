@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { createBody, pulseScale, stepBodies, type ChaosBody, type Pointer } from "@/lib/chaos-physics"
+import { CHAOS, createBody, pulseScale, stepBodies, type ChaosBody, type Pointer } from "@/lib/chaos-physics"
 
 interface ChaosIcon {
   label: string
@@ -101,7 +101,7 @@ const ICONS: ChaosIcon[] = [
     name: "Bookmark",
     x: 76,
     y: 62,
-    rot: -14,
+    rot: -12,
     svg: <path d="M6.5 3.5h11v17l-5.5-4-5.5 4Z" />,
   },
 ]
@@ -122,7 +122,7 @@ export function ChaosIcons() {
       ref={boxRef}
       role="img"
       aria-label={DESCRIPTION}
-      className="relative h-70 overflow-hidden rounded-[14px] border border-dashed border-white/18 bg-card bg-[repeating-linear-gradient(-45deg,transparent_0_14px,rgb(255_255_255/0.015)_14px_28px)] md:h-80"
+      className="@container relative h-70 overflow-hidden rounded-[14px] border border-dashed border-white/18 bg-card bg-[repeating-linear-gradient(-45deg,transparent_0_14px,rgb(255_255_255/0.015)_14px_28px)] md:h-80"
     >
       {ICONS.map((icon) => (
         <div
@@ -135,12 +135,12 @@ export function ChaosIcons() {
               "--r": `${icon.rot}deg`,
             } as React.CSSProperties
           }
-          className="absolute top-(--y) left-(--x) flex w-16 flex-col items-center gap-1 text-muted-foreground select-none will-change-transform [transform:rotate(var(--r))]"
+          className="absolute top-(--y) left-(--x) flex w-14 flex-col @sm:w-16 items-center gap-1 text-muted-foreground select-none will-change-transform [transform:rotate(var(--r))]"
         >
           <svg
             viewBox="0 0 24 24"
             aria-hidden
-            className="size-11 rounded-xl border border-white/18 bg-muted p-2.25 text-foreground shadow-[0_6px_18px_rgb(0_0_0/0.35)]"
+            className="size-9 rounded-xl border border-white/18 bg-muted p-1.75 text-foreground @sm:size-11 @sm:p-2.25 shadow-[0_6px_18px_rgb(0_0_0/0.35)]"
             {...STROKE}
           >
             {icon.svg}
@@ -152,11 +152,17 @@ export function ChaosIcons() {
   )
 }
 
+/**
+ * The physics runs in a box inset by this much on every side, so a tilted,
+ * pulsing icon never pokes out of the frame or is clipped by it.
+ */
+const PAD = CHAOS.EDGE_PAD
+
 /** Starts the animation loop for the icons in `box`; returns a cleanup function. */
 function animate(box: HTMLDivElement): () => void {
   const els = Array.from(box.querySelectorAll<HTMLElement>("[data-chaos-icon]"))
   const bodies: ChaosBody[] = els.map((el, i) => {
-    const body = createBody(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight)
+    const body = createBody(el.offsetLeft - PAD, el.offsetTop - PAD, el.offsetWidth, el.offsetHeight)
     body.rot = ICONS[i].rot
     // From here on the position lives in the transform.
     el.style.left = "0"
@@ -164,7 +170,7 @@ function animate(box: HTMLDivElement): () => void {
     return body
   })
 
-  const bounds = { width: box.clientWidth, height: box.clientHeight }
+  const bounds = { width: box.clientWidth - 2 * PAD, height: box.clientHeight - 2 * PAD }
   let pointer: Pointer | null = null
   let visible = true
   let frame = 0
@@ -172,7 +178,7 @@ function animate(box: HTMLDivElement): () => void {
   const render = (time: number) => {
     els.forEach((el, i) => {
       const b = bodies[i]
-      el.style.transform = `translate(${b.x}px, ${b.y}px) rotate(${b.rot}deg) scale(${pulseScale(b, time)})`
+      el.style.transform = `translate(${b.x + PAD}px, ${b.y + PAD}px) rotate(${b.rot}deg) scale(${pulseScale(b, time)})`
     })
   }
 
@@ -195,8 +201,8 @@ function animate(box: HTMLDivElement): () => void {
   box.addEventListener("pointerleave", onPointerLeave)
 
   const resizeObserver = new ResizeObserver(() => {
-    bounds.width = box.clientWidth
-    bounds.height = box.clientHeight
+    bounds.width = box.clientWidth - 2 * PAD
+    bounds.height = box.clientHeight - 2 * PAD
   })
   resizeObserver.observe(box)
 

@@ -7,6 +7,7 @@ import { useFavorite } from "@/components/favorites/useFavorite"
 import { PinnedIcon } from "@/components/items/PinnedIcon"
 import { cn, relativeTime } from "@/lib/utils"
 import { copyToClipboard } from "@/lib/clipboard"
+import { PHONE_TOUCH_TARGET } from "@/lib/touch-target"
 
 interface ItemCardProps {
   item: {
@@ -75,13 +76,14 @@ export function ItemCard({ item, icon: Icon, onSelect }: ItemCardProps) {
           <Icon className="h-3 w-3" />
           {item.type.name}
         </div>
-        <div className="-my-1 flex shrink-0 items-center gap-1">
+        <div className="-my-1 flex shrink-0 items-center gap-1 max-sm:-my-2.5">
           {item.isPinned && <PinnedIcon />}
           {copyValue && <CopyButton value={copyValue} title={item.title} />}
           <FavoriteButton
             name={item.title}
             isFavorite={isFavorite}
             onToggle={toggleFavorite}
+            className={PHONE_TOUCH_TARGET}
           />
         </div>
       </div>
@@ -127,7 +129,7 @@ function CopyButton({ value, title }: { value: string; title: string }) {
     <Button
       variant="ghost"
       size="icon-xs"
-      className="text-muted-foreground hover:text-foreground"
+      className={cn("text-muted-foreground hover:text-foreground", PHONE_TOUCH_TARGET)}
       aria-label={`Copy ${title}`}
       onClick={copy}
       // The card's Enter/Space handler would otherwise open the drawer.

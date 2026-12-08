@@ -1,7 +1,6 @@
 "use client"
 
-import { Copy, ExternalLink } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { ExternalLink } from "lucide-react"
 import { CodeEditor } from "@/components/items/CodeEditor"
 import { FilePreview } from "@/components/items/FilePreview"
 import { MarkdownEditor } from "@/components/items/MarkdownEditor"
@@ -15,7 +14,7 @@ import type { ItemDetail } from "@/lib/db/items"
  * the syntax-highlighted `CodeEditor`, notes and prompts the rendered
  * `MarkdownEditor`; any other text type keeps the plain line-numbered block.
  */
-export function ItemContent({ item, onCopy }: { item: ItemDetail; onCopy: () => void }) {
+export function ItemContent({ item }: { item: ItemDetail }) {
   if (item.content) {
     const editor = contentEditorFor(item.type.slug)
 
@@ -32,7 +31,7 @@ export function ItemContent({ item, onCopy }: { item: ItemDetail; onCopy: () => 
         ) : editor === "markdown" ? (
           <MarkdownEditor value={item.content} ariaLabel={`${item.title} content`} />
         ) : (
-          <PlainContent item={item} content={item.content} onCopy={onCopy} />
+          <PlainContent item={item} content={item.content} />
         )}
       </section>
     )
@@ -79,15 +78,7 @@ export function ItemContent({ item, onCopy }: { item: ItemDetail; onCopy: () => 
 }
 
 /** Read-only text with a line-number gutter, for TEXT types with no richer editor. */
-function PlainContent({
-  item,
-  content,
-  onCopy,
-}: {
-  item: ItemDetail
-  content: string
-  onCopy: () => void
-}) {
+function PlainContent({ item, content }: { item: ItemDetail; content: string }) {
   const lines = content.split("\n")
 
   return (
@@ -100,14 +91,8 @@ function PlainContent({
           />
           {item.language ?? item.type.name.toLowerCase()}
         </span>
-        <span className="flex items-center gap-3">
-          <span className="font-mono text-[11px] text-muted-foreground">
-            {lines.length} {lines.length === 1 ? "line" : "lines"}
-          </span>
-          <Button variant="ghost" size="xs" onClick={onCopy}>
-            <Copy />
-            Copy
-          </Button>
+        <span className="font-mono text-[11px] text-muted-foreground">
+          {lines.length} {lines.length === 1 ? "line" : "lines"}
         </span>
       </div>
       <div className="max-h-96 overflow-auto">

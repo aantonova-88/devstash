@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { EditCollectionDialog } from "@/components/collections/EditCollectionDialog"
 import { DeleteCollectionDialog } from "@/components/collections/DeleteCollectionDialog"
+import { PHONE_TOUCH_TARGET } from "@/lib/touch-target"
+import { cn } from "@/lib/utils"
 
 interface CollectionCardMenuProps {
   collection: {
@@ -43,7 +45,7 @@ export function CollectionCardMenu({
             <Button
               variant="ghost"
               size="icon-xs"
-              className="relative z-10 text-muted-foreground"
+              className={cn("relative z-10 text-muted-foreground", PHONE_TOUCH_TARGET)}
               aria-label={`Actions for ${collection.name}`}
             />
           }

@@ -55,7 +55,7 @@ interface CodeEditorProps {
 /**
  * Code editor for snippet and command content, in both the read-only drawer
  * view and the create/edit forms. A macOS-style window header carries the
- * language label and a quick copy button; the editor below grows with its
+ * language label and, in the forms, a quick copy button; the editor below grows with its
  * content up to `CODE_EDITOR_MAX_HEIGHT` and then scrolls.
  */
 export function CodeEditor({
@@ -99,11 +99,13 @@ export function CodeEditor({
           <span className="font-mono text-[11px] text-muted-foreground">
             {language?.trim() || resolved}
           </span>
-          {/* type="button" — this header renders inside the item forms too. */}
-          <Button type="button" variant="ghost" size="xs" onClick={copy} disabled={!value}>
-            <Copy />
-            Copy
-          </Button>
+          {/* Forms only: the drawer's read-only view has Copy in its action bar. */}
+          {onChange && (
+            <Button type="button" variant="ghost" size="xs" onClick={copy} disabled={!value}>
+              <Copy />
+              Copy
+            </Button>
+          )}
         </span>
       </div>
 

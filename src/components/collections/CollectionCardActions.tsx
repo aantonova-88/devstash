@@ -3,6 +3,8 @@
 import { CollectionCardMenu } from "@/components/collections/CollectionCardMenu"
 import { FavoriteButton } from "@/components/favorites/FavoriteButton"
 import { useFavorite } from "@/components/favorites/useFavorite"
+import { PHONE_TOUCH_TARGET } from "@/lib/touch-target"
+import { cn } from "@/lib/utils"
 import type { CollectionSummary } from "@/lib/db/collections"
 
 /**
@@ -18,12 +20,12 @@ export function CollectionCardActions({ collection }: { collection: CollectionSu
   })
 
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1 max-sm:-my-2.5">
       <FavoriteButton
         name={collection.name}
         isFavorite={isFavorite}
         onToggle={toggleFavorite}
-        className="relative z-10"
+        className={cn("relative z-10", PHONE_TOUCH_TARGET)}
       />
       <CollectionCardMenu
         collection={collection}

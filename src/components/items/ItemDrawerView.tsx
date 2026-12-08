@@ -5,6 +5,7 @@ import { ItemActionBar } from "@/components/items/ItemActionBar"
 import { ItemContent } from "@/components/items/ItemContent"
 import { SectionLabel } from "@/components/items/SectionLabel"
 import { copyToClipboard } from "@/lib/clipboard"
+import { displayLanguage } from "@/lib/monaco"
 import { formatDate, relativeTime } from "@/lib/utils"
 import type { ItemDetail } from "@/lib/db/items"
 
@@ -35,11 +36,11 @@ export function ItemDrawerView({
   return (
     <>
       <div className="flex-1 space-y-6 overflow-auto p-6">
-        <ItemContent item={item} onCopy={copyContent} />
+        <ItemContent item={item} />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <MetaTile label="Last used" value={item.lastUsedAt ? relativeTime(item.lastUsedAt) : "Never"} />
-          <MetaTile label="Language" value={item.language ?? "—"} />
+          <MetaTile label="Language" value={displayLanguage(item.language, item.type.slug) ?? "—"} />
           <MetaTile label="Created" value={formatDate(item.createdAt)} />
           <MetaTile
             label="Collections"

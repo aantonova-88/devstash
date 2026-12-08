@@ -18,9 +18,9 @@ export function Hero() {
       <Container className="relative">
         <div className={`mx-auto max-w-190 text-center ${ENTRANCE}`}>
           <Eyebrow>Your developer knowledge hub</Eyebrow>
-          <h1 className="text-[clamp(38px,6.5vw,64px)] leading-[1.15] font-bold tracking-tight">
+          <h1 className="text-[clamp(38px,6.5vw,64px)] leading-[1.15] font-bold tracking-tight text-balance">
             Stop Losing Your{" "}
-            <span className="bg-linear-90 from-type-snippet via-type-prompt via-55% to-type-image bg-clip-text text-transparent">
+            <span className="bg-linear-90 from-type-snippet via-type-prompt via-55% to-type-image bg-clip-text text-transparent sm:whitespace-nowrap">
               Developer Knowledge
             </span>
           </h1>

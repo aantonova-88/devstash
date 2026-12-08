@@ -75,14 +75,9 @@ export default async function DashboardPage() {
         items={pinnedItems}
         className="grid grid-cols-1 sm:grid-cols-2 gap-4"
         heading={
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Pin className="h-4 w-4 text-muted-foreground" />
-              <h2 className="text-sm font-semibold">Pinned</h2>
-            </div>
-            <button className="text-xs text-muted-foreground hover:text-foreground transition-colors">
-              Manage →
-            </button>
+          <div className="flex items-center gap-2">
+            <Pin className="h-4 w-4 text-muted-foreground" />
+            <h2 className="text-sm font-semibold">Pinned</h2>
           </div>
         }
       />
