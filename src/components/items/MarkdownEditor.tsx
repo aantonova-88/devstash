@@ -103,11 +103,13 @@ export function MarkdownEditor({
 
         <span className="flex items-center gap-3">
           <span className="font-mono text-[11px] text-muted-foreground">markdown</span>
-          {/* type="button" — this header renders inside the item forms too. */}
-          <Button type="button" variant="ghost" size="xs" onClick={copy} disabled={!value}>
-            <Copy />
-            Copy
-          </Button>
+          {/* Forms only: the drawer's read-only view has Copy in its action bar. */}
+          {!readOnly && (
+            <Button type="button" variant="ghost" size="xs" onClick={copy} disabled={!value}>
+              <Copy />
+              Copy
+            </Button>
+          )}
         </span>
       </div>
 

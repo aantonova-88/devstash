@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest"
 import {
   CODE_EDITOR_MAX_HEIGHT,
   CUSTOM_MONACO_THEMES,
+  displayLanguage,
   editorLineHeight,
   fallbackLanguageForSlug,
   resolveMonacoLanguage,
@@ -153,5 +154,24 @@ describe("editorLineHeight", () => {
 describe("CODE_EDITOR_MAX_HEIGHT", () => {
   it("caps the editor at the 400px the spec asks for", () => {
     expect(CODE_EDITOR_MAX_HEIGHT).toBe(400)
+  })
+})
+
+describe("displayLanguage", () => {
+  it("shows the user's own spelling, trimmed", () => {
+    expect(displayLanguage("  ts ", "snippets")).toBe("ts")
+    expect(displayLanguage("zsh", "commands")).toBe("zsh")
+  })
+
+  it("falls back to the editor's language for code types with none set", () => {
+    expect(displayLanguage(null, "commands")).toBe("shell")
+    expect(displayLanguage("   ", "commands")).toBe("shell")
+    expect(displayLanguage(undefined, "snippets")).toBe("plaintext")
+  })
+
+  it("is null for types without a language field", () => {
+    expect(displayLanguage(null, "notes")).toBeNull()
+    expect(displayLanguage(null, "links")).toBeNull()
+    expect(displayLanguage(null, "images")).toBeNull()
   })
 })

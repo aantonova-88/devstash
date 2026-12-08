@@ -1,5 +1,6 @@
 import type { editor } from "monaco-editor"
 import type { EditorTheme } from "@/lib/validation/editor-preferences"
+import { LANGUAGE_SLUGS } from "@/lib/validation/item"
 
 /**
  * Monaco configuration for the code editor: the loader path, the custom themes
@@ -99,6 +100,17 @@ const SLUG_FALLBACK_LANGUAGE: Record<string, string> = {
 
 export function fallbackLanguageForSlug(slug: string): string {
   return SLUG_FALLBACK_LANGUAGE[slug] ?? "plaintext"
+}
+
+/**
+ * The language to show for an item, matching the code editor's header: the
+ * user's own spelling, else the fallback the editor highlights with. `null`
+ * for types that have no language field at all.
+ */
+export function displayLanguage(language: string | null | undefined, slug: string): string | null {
+  const own = language?.trim()
+  if (own) return own
+  return LANGUAGE_SLUGS.has(slug) ? fallbackLanguageForSlug(slug) : null
 }
 
 /**

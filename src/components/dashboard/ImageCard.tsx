@@ -6,6 +6,7 @@ import { FavoriteButton } from "@/components/favorites/FavoriteButton"
 import { useFavorite } from "@/components/favorites/useFavorite"
 import { PinnedIcon } from "@/components/items/PinnedIcon"
 import { cn, relativeTime } from "@/lib/utils"
+import { PHONE_TOUCH_TARGET } from "@/lib/touch-target"
 
 interface ImageCardProps {
   item: {
@@ -77,7 +78,7 @@ export function ImageCard({ item, icon: Icon, onSelect }: ImageCardProps) {
           name={item.title}
           isFavorite={isFavorite}
           onToggle={toggleFavorite}
-          className="-my-1"
+          className={cn("-my-1 max-sm:-my-2.5", PHONE_TOUCH_TARGET)}
         />
       </div>
     </div>

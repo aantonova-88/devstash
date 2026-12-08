@@ -6,8 +6,10 @@ import {
   move,
   pulseScale,
   repel,
+  resolveOverlaps,
   separate,
   stepBodies,
+  tiltReach,
   type ChaosBody,
 } from "./chaos-physics"
 
@@ -82,6 +84,70 @@ describe("separate", () => {
     separate([a, b])
     expect(a.vx).toBe(0)
     expect(b.vx).toBe(0)
+  })
+})
+
+describe("tiltReach", () => {
+  it("reaches beyond the upright box when tilted and pulsed", () => {
+    const r = tiltReach(64, 64)
+    expect(r.x).toBeGreaterThan(0)
+    expect(r.y).toBeGreaterThan(0)
+  })
+
+  it("is covered by EDGE_PAD for the largest (64px) icon", () => {
+    const r = tiltReach(64, 64)
+    expect(CHAOS.EDGE_PAD).toBeGreaterThanOrEqual(r.x)
+    expect(CHAOS.EDGE_PAD).toBeGreaterThanOrEqual(r.y)
+  })
+
+  it("leaves room between two icons: GAP covers both reaches", () => {
+    const r = tiltReach(64, 64)
+    expect(CHAOS.GAP).toBeGreaterThanOrEqual(2 * Math.max(r.x, r.y))
+  })
+})
+
+describe("resolveOverlaps", () => {
+  const WIDE = { width: 1000, height: 1000 }
+
+  it("moves overlapping boxes apart by the gap along the shorter axis", () => {
+    const a = body({ x: 100, y: 100 })
+    const b = body({ x: 110, y: 102 })
+    resolveOverlaps([a, b], WIDE)
+    expect(b.x - a.x).toBeCloseTo(a.w + CHAOS.GAP)
+    expect(a.y).toBe(100)
+    expect(b.y).toBe(102)
+    expect(a.x + b.x).toBeCloseTo(210)
+  })
+
+  it("separates vertically when that is the shorter move", () => {
+    const a = body({ x: 100, y: 100 })
+    const b = body({ x: 102, y: 110 })
+    resolveOverlaps([a, b], WIDE)
+    expect(b.y - a.y).toBeCloseTo(a.h + CHAOS.GAP)
+    expect(a.x).toBe(100)
+  })
+
+  it("splits boxes at exactly the same spot", () => {
+    const a = body()
+    const b = body()
+    resolveOverlaps([a, b], WIDE)
+    expect(Math.abs(b.x - a.x) + Math.abs(b.y - a.y)).toBeCloseTo(a.w + CHAOS.GAP)
+  })
+
+  it("leaves boxes at least the gap apart alone", () => {
+    const a = body({ x: 100 })
+    const b = body({ x: 100 + 20 + CHAOS.GAP })
+    resolveOverlaps([a, b], WIDE)
+    expect(a.x).toBe(100)
+    expect(b.x).toBe(100 + 20 + CHAOS.GAP)
+  })
+
+  it("keeps the boxes inside the bounds", () => {
+    const a = body({ x: 0, y: 0 })
+    const b = body({ x: 5, y: 1 })
+    resolveOverlaps([a, b], BOUNDS)
+    expect(a.x).toBeGreaterThanOrEqual(0)
+    expect(b.x).toBeGreaterThanOrEqual(0)
   })
 })
 
@@ -165,6 +231,39 @@ describe("stepBodies", () => {
         expect(Math.abs(b.rot)).toBeLessThanOrEqual(CHAOS.MAX_ROTATION)
       }
     }
+  })
+
+  // Frames and icon sizes measured at 1280px, 768px and 375px, minus EDGE_PAD
+  // on each side as ChaosIcons passes them. Icons are 56px in frames under 384px.
+  it.each([
+    { frame: "1280px", w: 64, h: 64, width: 502 - 2 * CHAOS.EDGE_PAD, height: 318 - 2 * CHAOS.EDGE_PAD },
+    { frame: "768px", w: 56, h: 56, width: 305 - 2 * CHAOS.EDGE_PAD, height: 318 - 2 * CHAOS.EDGE_PAD },
+    { frame: "375px", w: 56, h: 56, width: 341 - 2 * CHAOS.EDGE_PAD, height: 278 - 2 * CHAOS.EDGE_PAD },
+  ])("keeps tilted icons from overlapping in the $frame frame", ({ w, h, ...hero }) => {
+    let seed = 7
+    const random = () => {
+      seed = (seed * 16807) % 2147483647
+      return seed / 2147483647
+    }
+    const bodies = Array.from({ length: 8 }, (_, i) =>
+      createBody(((i % 4) * hero.width) / 4, (Math.floor(i / 4) * hero.height) / 2, w, h, random)
+    )
+    const reach = tiltReach(w, h)
+    let overlaps = 0
+    for (let frame = 0; frame < 2000; frame++) {
+      stepBodies(bodies, hero, frame % 5 === 0 ? { x: 280, y: 160 } : null)
+      for (let i = 0; i < bodies.length; i++) {
+        for (let j = i + 1; j < bodies.length; j++) {
+          const a = bodies[i]
+          const b = bodies[j]
+          // Compare the boxes as drawn: tilted and pulsed, they reach further.
+          if (Math.abs(a.x - b.x) < a.w + 2 * reach.x && Math.abs(a.y - b.y) < a.h + 2 * reach.y) {
+            overlaps++
+          }
+        }
+      }
+    }
+    expect(overlaps).toBe(0)
   })
 
   it("only repels when there is a pointer", () => {
