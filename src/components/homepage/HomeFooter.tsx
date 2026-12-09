@@ -20,7 +20,7 @@ export function HomeFooter() {
           <div key={column.title} className="flex flex-col gap-2.5">
             <h4 className="mb-1 font-semibold">{column.title}</h4>
             {column.links.map((link) =>
-              link.href.startsWith("#") ? (
+              link.href.includes("#") ? (
                 <a key={link.href} href={link.href} className={LINK_CLASS}>
                   {link.label}
                 </a>

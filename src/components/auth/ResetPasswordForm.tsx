@@ -66,9 +66,6 @@ export function ResetPasswordForm() {
   return (
     <div className="w-full max-w-sm space-y-6">
       <div className="flex flex-col items-center gap-2 text-center">
-        <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold">
-          ds
-        </div>
         <h1 className="text-2xl font-semibold tracking-tight">Choose a new password</h1>
         <p className="text-sm text-muted-foreground">
           Enter a new password for your account.

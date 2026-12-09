@@ -1,4 +1,4 @@
-import { LogoMark } from "./Logo"
+import { LogoMark } from "@/components/brand/LogoMark"
 import { MINI_CARD_COLORS, MINI_NAV_COLORS, typeColorVar } from "./content"
 
 /** A simplified, decorative picture of the dashboard. */

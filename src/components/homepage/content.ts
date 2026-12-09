@@ -24,8 +24,8 @@ export function typeColorVar(color: TypeColor): string {
 }
 
 export const SECTION_LINKS = [
-  { href: "#features", label: "Features" },
-  { href: "#pricing", label: "Pricing" },
+  { href: "/#features", label: "Features" },
+  { href: "/#pricing", label: "Pricing" },
 ] as const
 
 /** Order of the mini dashboard's sidebar dots, matching the real sidebar. */

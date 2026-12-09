@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react"
 import { createPortal } from "react-dom"
 import Link from "next/link"
+import { LogoMark } from "@/components/brand/LogoMark"
 import { usePathname } from "next/navigation"
 import { signOut } from "next-auth/react"
 import {
@@ -341,11 +342,12 @@ function SidebarInner({
               render={
                 <button
                   onClick={onToggleCollapse}
-                  className="h-7 w-7 rounded-md bg-sidebar-primary flex items-center justify-center text-sidebar-primary-foreground text-[11px] font-bold cursor-pointer"
+                  aria-label="Expand sidebar"
+                  className="rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
                 />
               }
             >
-              ds
+              <LogoMark className="size-7 text-[11px]" />
             </TooltipTrigger>
             <TooltipContent side="right">Expand sidebar</TooltipContent>
           </Tooltip>
@@ -355,9 +357,7 @@ function SidebarInner({
               href="/dashboard"
               className="flex flex-1 items-center gap-2.5 min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
             >
-              <div className="h-7 w-7 rounded-md bg-sidebar-primary flex items-center justify-center text-sidebar-primary-foreground text-[11px] font-bold shrink-0">
-                ds
-              </div>
+              <LogoMark className="size-7 text-[11px]" />
               <span className="text-sm font-semibold tracking-tight">DevStash</span>
             </Link>
             <button
