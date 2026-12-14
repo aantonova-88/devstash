@@ -15,6 +15,7 @@ export interface ProfileUser {
 }
 
 export interface BillingUser {
+  email: string
   isPro: boolean
   stripeCustomerId: string | null
   stripeSubscriptionId: string | null
@@ -68,10 +69,14 @@ export async function updateEditorPreferences(
   return editorPreferences
 }
 
-/** The user's plan flag and Stripe ids, or `null` when the user no longer exists. */
+/**
+ * The user's email, stored plan flag and Stripe ids, or `null` when the user no
+ * longer exists. `isPro` is the stored flag, not the effective plan — see
+ * `getUserPlan()` for that.
+ */
 export async function getBillingUser(userId: string): Promise<BillingUser | null> {
   return prisma.user.findUnique({
     where: { id: userId },
-    select: { isPro: true, stripeCustomerId: true, stripeSubscriptionId: true },
+    select: { email: true, isPro: true, stripeCustomerId: true, stripeSubscriptionId: true },
   })
 }

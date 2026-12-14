@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { putObject } from "@/lib/r2"
+import { UPGRADE_FILES_MESSAGE, getUserPlan } from "@/lib/usage-limits"
 import {
   FILE_CONSTRAINTS,
   buildObjectKey,
@@ -28,6 +29,11 @@ export async function POST(request: Request) {
     const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    // File and Image items are Pro-only; refuse before reading any of the body.
+    if (!(await getUserPlan(session.user.id)).isPro) {
+      return NextResponse.json({ error: UPGRADE_FILES_MESSAGE }, { status: 403 })
     }
 
     // Reject oversized bodies before buffering them. A missing Content-Length

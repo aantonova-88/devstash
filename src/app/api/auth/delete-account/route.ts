@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { getBillingUser } from "@/lib/db/users"
+import { getStripe } from "@/lib/stripe"
 
 export async function POST(request: Request) {
   try {
@@ -17,6 +19,18 @@ export async function POST(request: Request) {
         { error: "Email confirmation does not match" },
         { status: 400 },
       )
+    }
+
+    // Stop billing before the account goes. Already cancelled or missing is
+    // fine; any other Stripe error stops the delete so the user is not left
+    // paying for an account that no longer exists.
+    const billing = await getBillingUser(session.user.id)
+    if (billing?.stripeSubscriptionId) {
+      await getStripe()
+        .subscriptions.cancel(billing.stripeSubscriptionId)
+        .catch((err: unknown) => {
+          if ((err as { code?: string } | null)?.code !== "resource_missing") throw err
+        })
     }
 
     await prisma.user.delete({ where: { id: session.user.id } })

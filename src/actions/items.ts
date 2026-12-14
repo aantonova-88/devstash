@@ -30,6 +30,12 @@ import {
   type SetFavoriteInput,
 } from "@/lib/validation/favorite"
 import { togglePinSchema, type PinState, type TogglePinInput } from "@/lib/validation/pin"
+import {
+  UPGRADE_FILES_MESSAGE,
+  UPGRADE_ITEMS_MESSAGE,
+  canCreateItem,
+  getUserPlan,
+} from "@/lib/usage-limits"
 import type { DeletedItem, ItemDetail } from "@/lib/db/items"
 
 export type ActionResult<T> =
@@ -127,7 +133,8 @@ export async function deleteItem(
  *
  * The request names a type id, so the type is resolved from the database first:
  * that rejects an unknown or non-system id, and makes the resolved category —
- * not the client — decide which content fields are stored.
+ * not the client — decide which content fields are stored. Free-plan limits
+ * (item count, File and Image types) are enforced here, not in the UI.
  */
 export async function createItem(
   input: CreateItemInput
@@ -143,9 +150,17 @@ export async function createItem(
       return { success: false, error: parsed.error.issues[0].message }
     }
 
+    if (!(await canCreateItem(session.user.id))) {
+      return { success: false, error: UPGRADE_ITEMS_MESSAGE }
+    }
+
     const type = await getSystemItemTypeById(parsed.data.typeId)
     if (!type) {
       return { success: false, error: "Unknown item type" }
+    }
+
+    if (type.category === "FILE" && !(await getUserPlan(session.user.id)).isPro) {
+      return { success: false, error: UPGRADE_FILES_MESSAGE }
     }
 
     if (!(await ownsCollections(session.user.id, parsed.data.collectionIds))) {

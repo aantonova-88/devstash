@@ -9,7 +9,8 @@ import { createItem } from "@/actions/items"
 import { Field } from "@/components/items/Field"
 import { FileUpload, type UploadedFile } from "@/components/items/FileUpload"
 import { ItemFields, type ItemFieldValues } from "@/components/items/ItemFields"
-import { TypeChips } from "@/components/items/TypeChips"
+import { TypeChips, isProOnlyType } from "@/components/items/TypeChips"
+import { usePlan } from "@/components/billing/PlanContext"
 import { isFileTypeSlug } from "@/lib/validation/file"
 import { formLayoutForType, parseTagInput } from "@/lib/validation/item"
 import type { SidebarItemType } from "@/lib/db/items"
@@ -48,11 +49,13 @@ export function CreateItemForm({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
-  // `typeId` is submitted as-is, so it must always name one of `types`. An
-  // `initialTypeId` naming a type not in the list would otherwise be sent to
-  // the server and rejected, so fall back instead.
+  // `typeId` is submitted as-is, so it must always name a type this user can
+  // create. An `initialTypeId` naming a type not in the list, or a Pro-only
+  // type for a Free user, would otherwise be sent and rejected, so fall back.
+  const { isPro } = usePlan()
+  const selectable = isPro ? types : types.filter((t) => !isProOnlyType(t))
   const [typeId, setTypeId] = useState(
-    () => types.find((t) => t.id === initialTypeId)?.id ?? types[0].id,
+    () => selectable.find((t) => t.id === initialTypeId)?.id ?? selectable[0].id,
   )
   const [values, setValues] = useState(EMPTY_VALUES)
   // Remembered with the slug it was uploaded for: an image's key is rejected for

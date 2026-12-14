@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation"
-import { File } from "lucide-react"
+import Link from "next/link"
+import { File, Lock } from "lucide-react"
 import { auth } from "@/auth"
 import { getItemTypeBySlug, getItemsByType, getSystemItemTypes } from "@/lib/db/items"
 import { ICON_MAP } from "@/lib/icons"
@@ -7,6 +8,8 @@ import { ITEMS_PER_PAGE, pageHref, pageWindow, parsePage, totalPages } from "@/l
 import { CreateItemDialog } from "@/components/items/CreateItemDialog"
 import { ItemGrid } from "@/components/items/ItemGrid"
 import { Pagination } from "@/components/layout/Pagination"
+import { buttonVariants } from "@/components/ui/button"
+import { getUserPlan } from "@/lib/usage-limits"
 
 export default async function ItemsByTypePage({
   params,
@@ -26,10 +29,13 @@ export default async function ItemsByTypePage({
   // `getSystemItemTypes` is cache()-wrapped and the shell layout already called
   // it this request, so the create dialog's type list — and the per-type count
   // that sizes the pagination — cost no extra queries.
-  const [items, itemTypes] = await Promise.all([
+  const [items, itemTypes, plan] = await Promise.all([
     getItemsByType(session.user.id, type.id, pageWindow(page, ITEMS_PER_PAGE)),
     getSystemItemTypes(session.user.id),
+    getUserPlan(session.user.id),
   ])
+  // File and Image need Pro to create; Free users keep and open what they have.
+  const locked = !plan.isPro && type.category === "FILE"
   const total = itemTypes.find((t) => t.id === type.id)?.count ?? 0
   const pages = totalPages(total, ITEMS_PER_PAGE)
   const basePath = `/items/${slug}`
@@ -53,14 +59,29 @@ export default async function ItemsByTypePage({
           </p>
         </div>
 
-        <div className="ml-auto">
-          <CreateItemDialog
-            itemTypes={itemTypes}
-            initialTypeId={type.id}
-            label={`New ${type.name.toLowerCase()}`}
-          />
-        </div>
+        {!locked && (
+          <div className="ml-auto">
+            <CreateItemDialog
+              itemTypes={itemTypes}
+              initialTypeId={type.id}
+              label={`New ${type.name.toLowerCase()}`}
+            />
+          </div>
+        )}
       </div>
+
+      {locked && (
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center">
+          <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">
+            {type.name} uploads are a Pro feature. Upgrade to add new {type.name.toLowerCase()}s;
+            anything you already have stays available.
+          </p>
+          <Link href="/settings" className={buttonVariants({ size: "sm", className: "sm:ml-auto shrink-0" })}>
+            Upgrade to Pro
+          </Link>
+        </div>
+      )}
 
       {/* Items */}
       {items.length === 0 ? (

@@ -11,6 +11,8 @@ const revalidatePath = vi.fn()
 const deleteObject = vi.fn()
 const headObject = vi.fn()
 const ownsCollections = vi.fn()
+const canCreateItem = vi.fn()
+const getUserPlan = vi.fn()
 
 vi.mock("@/auth", () => ({ auth }))
 vi.mock("@/lib/db/items", () => ({
@@ -24,6 +26,13 @@ vi.mock("@/lib/db/items", () => ({
 vi.mock("next/cache", () => ({ revalidatePath }))
 vi.mock("@/lib/r2", () => ({ deleteObject, headObject }))
 vi.mock("@/lib/db/collections", () => ({ ownsCollections }))
+vi.mock("@/lib/usage-limits", async () => ({
+  ...(await import("@/lib/plan-limits")),
+  canCreateItem,
+  getUserPlan,
+}))
+
+const { UPGRADE_FILES_MESSAGE, UPGRADE_ITEMS_MESSAGE } = await import("@/lib/plan-limits")
 
 const { updateItem, deleteItem, createItem, setItemFavorite, toggleItemPin } = await import(
   "@/actions/items"
@@ -391,6 +400,10 @@ describe("createItem", () => {
     auth.mockResolvedValue({ user: { id: "user_1" } })
     getSystemItemTypeById.mockResolvedValue(SNIPPET_TYPE)
     createItemQuery.mockResolvedValue(CREATED)
+    canCreateItem.mockReset()
+    getUserPlan.mockReset()
+    canCreateItem.mockResolvedValue(true)
+    getUserPlan.mockResolvedValue({ isPro: true })
   })
 
   it("returns the created item on success", async () => {
@@ -471,6 +484,67 @@ describe("createItem", () => {
       fileUrl: null,
       fileName: null,
       fileSize: null,
+    })
+  })
+
+  describe("free plan limits", () => {
+    it("checks the item limit for the session user", async () => {
+      await createItem({ ...CREATE_INPUT, userId: "user_2" } as never)
+
+      expect(canCreateItem).toHaveBeenCalledWith("user_1")
+    })
+
+    it("rejects with the upgrade message at the item limit, writing nothing", async () => {
+      canCreateItem.mockResolvedValue(false)
+
+      const result = await createItem(CREATE_INPUT)
+
+      expect(result).toEqual({ success: false, error: UPGRADE_ITEMS_MESSAGE })
+      expect(createItemQuery).not.toHaveBeenCalled()
+      expect(revalidatePath).not.toHaveBeenCalled()
+    })
+
+    it("rejects a File type for a Free user before touching R2 or the database", async () => {
+      getSystemItemTypeById.mockResolvedValue(FILE_TYPE)
+      getUserPlan.mockResolvedValue({ isPro: false })
+
+      const result = await createItem({
+        ...CREATE_INPUT,
+        typeId: FILE_TYPE.id,
+        content: null,
+        language: null,
+        fileKey: "user_1/files/0b9f0a52-3c1e-4c55-9d7e-2f1f3a6b8c90.pdf",
+      })
+
+      expect(result).toEqual({ success: false, error: UPGRADE_FILES_MESSAGE })
+      expect(getUserPlan).toHaveBeenCalledWith("user_1")
+      expect(headObject).not.toHaveBeenCalled()
+      expect(createItemQuery).not.toHaveBeenCalled()
+    })
+
+    it("lets a Free user under the limit create a text item", async () => {
+      getUserPlan.mockResolvedValue({ isPro: false })
+
+      const result = await createItem(CREATE_INPUT)
+
+      expect(result.success).toBe(true)
+      expect(createItemQuery).toHaveBeenCalledOnce()
+    })
+
+    it("lets a Pro user create a File item", async () => {
+      getSystemItemTypeById.mockResolvedValue(FILE_TYPE)
+      headObject.mockResolvedValue({ size: 2048, fileName: "spec.pdf" })
+
+      const result = await createItem({
+        ...CREATE_INPUT,
+        typeId: FILE_TYPE.id,
+        content: null,
+        language: null,
+        fileKey: "user_1/files/0b9f0a52-3c1e-4c55-9d7e-2f1f3a6b8c90.pdf",
+      })
+
+      expect(result.success).toBe(true)
+      expect(createItemQuery).toHaveBeenCalledOnce()
     })
   })
 
