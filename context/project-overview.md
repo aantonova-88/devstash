@@ -99,9 +99,9 @@ This causes **context switching**, **lost knowledge**, and **inconsistent workfl
 **Rendering strategy:**
 - SSR pages for main views (dashboard, item lists, collections); server components read through `src/lib/db/*`
 - Client components for interactivity: the item drawer, create/edit dialogs, the card menus and the Cmd+K search palette
-- Mutations are **Server Actions** in `src/actions/` (`items.ts`, `collections.ts`) returning `{ success, data, error }`
-- API routes only where an HTTP endpoint is needed: auth flows (`/api/auth/*`), file upload (`/api/upload`), the item detail fetch for the drawer and the ownership-checked file proxy (`/api/items/[id]`, `/api/items/[id]/file`)
-- Planned (not built): AI endpoints, export, Stripe webhooks
+- Mutations are **Server Actions** in `src/actions/` (`items.ts`, `collections.ts`, `billing.ts`, …) returning `{ success, data, error }`
+- API routes only where an HTTP endpoint is needed: auth flows (`/api/auth/*`), file upload (`/api/upload`), the item detail fetch for the drawer and the ownership-checked file proxy (`/api/items/[id]`, `/api/items/[id]/file`), and the Stripe webhook (`/api/webhooks/stripe`)
+- Planned (not built): AI endpoints, export
 
 ---
 
@@ -452,7 +452,7 @@ Refer to screenshots below as a base for the dashboard UI. It does not have to b
 /favorites                 → Favorite items and collections
 
 /profile                   → Account details, usage stats
-/settings                  → Account actions: change password, delete account
+/settings                  → Editor preferences, billing (plan, Upgrade via Stripe Checkout, Manage billing via the Customer Portal) and account actions
 
 /api/auth/[...nextauth]    → NextAuth handlers
 /api/auth/oauth/github     → Server-side GitHub sign-in redirect
@@ -465,7 +465,8 @@ Refer to screenshots below as a base for the dashboard UI. It does not have to b
 /api/auth/delete-account
 /api/items/[id]            → Item detail for the drawer (GET)
 /api/items/[id]/file       → Ownership-checked file proxy (streams from R2)
-/api/upload                → File upload → Cloudflare R2
+/api/upload                → File upload → Cloudflare R2 (Pro only)
+/api/webhooks/stripe       → Stripe webhook (signature-verified; keeps `isPro` in sync)
 ```
 
 Item and collection create / update / delete are Server Actions (`src/actions/`), not API routes.
@@ -473,14 +474,12 @@ Item and collection create / update / delete are Server Actions (`src/actions/`)
 **Planned, not built yet:**
 
 ```
-/settings                  → Preferences and export sections (account actions are built)
-/settings/billing          → Stripe subscription management
+/settings                  → Export section
 /api/ai/tag                → AI auto-tag (Pro)
 /api/ai/summarize          → AI summarize (Pro)
 /api/ai/explain            → AI explain code (Pro)
 /api/ai/optimize-prompt    → AI prompt optimizer (Pro)
 /api/export                → Export data as JSON/ZIP (Pro)
-/api/webhooks/stripe       → Stripe webhook handler
 ```
 
 ---
@@ -535,6 +534,12 @@ if (!user.isPro) {
 `src/lib/features.ts` exports `isBillingEnabled()`, read from `BILLING_ENABLED` like `isEmailVerificationEnabled()`: unset → on in production, off in development; otherwise `"true"` (case-insensitive) turns it on. `isProUser(user)` returns `true` while billing is off, so every user is Pro, and `user.isPro` otherwise. Set `BILLING_ENABLED=true` locally to exercise the Free limits.
 
 The limits and checks live in `src/lib/usage-limits.ts` (`getUserPlan`, `canCreateItem`, `canCreateCollection`, `getUsage`); the numbers and upgrade messages are in `src/lib/plan-limits.ts`, which has no server imports so the homepage can share them. `getUserPlan()` reads `isPro` from the database; `session.user.isPro` is for display only.
+
+Enforced on creation only, on the server: `createItem` (item limit; File and Image types), `createCollection` (collection limit) and `POST /api/upload` (403 for Free). Updates, deletes and file downloads are never gated, so a downgraded user keeps everything. `PlanProvider` (`src/components/billing/PlanContext.tsx`) gives client components the plan for UI hints only.
+
+### Billing (Stripe)
+
+Hosted Checkout to subscribe and the Customer Portal for everything after (`src/actions/billing.ts`), both from the Billing section of `/settings`. The webhook (`/api/webhooks/stripe`) is the source of truth for `isPro`; its logic lives in `src/lib/billing.ts` and always derives state from Stripe (subscriptions are re-retrieved), so replayed or reordered events are safe. Returning from Checkout also syncs once via `syncCheckoutSession`, which only accepts a complete session whose `client_reference_id` is the signed-in user. Deleting an account cancels its subscription first. Local testing: `BILLING_ENABLED=true` and `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
 
 ### Testing
 
@@ -602,7 +607,7 @@ R2_PUBLIC_URL=       # currently unused — the bucket is private and files go t
 # OpenAI (planned — not yet wired)
 OPENAI_API_KEY=
 
-# Stripe (server SDK in src/lib/stripe.ts; checkout and webhooks not yet wired)
+# Stripe (server SDK in src/lib/stripe.ts; Checkout, Customer Portal and webhooks)
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_PRICE_ID_MONTHLY=

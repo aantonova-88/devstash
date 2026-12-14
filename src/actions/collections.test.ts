@@ -6,6 +6,7 @@ const updateCollectionQuery = vi.fn()
 const deleteCollectionQuery = vi.fn()
 const setCollectionFavoriteQuery = vi.fn()
 const revalidatePath = vi.fn()
+const canCreateCollection = vi.fn()
 
 vi.mock("@/auth", () => ({ auth }))
 vi.mock("@/lib/db/collections", () => ({
@@ -15,6 +16,12 @@ vi.mock("@/lib/db/collections", () => ({
   setCollectionFavorite: setCollectionFavoriteQuery,
 }))
 vi.mock("next/cache", () => ({ revalidatePath }))
+vi.mock("@/lib/usage-limits", async () => ({
+  ...(await import("@/lib/plan-limits")),
+  canCreateCollection,
+}))
+
+const { UPGRADE_COLLECTIONS_MESSAGE } = await import("@/lib/plan-limits")
 
 const { createCollection, updateCollection, deleteCollection, setCollectionFavorite } =
   await import("@/actions/collections")
@@ -33,9 +40,34 @@ beforeEach(() => {
   createCollectionQuery.mockResolvedValue(CREATED)
   updateCollectionQuery.mockResolvedValue(UPDATED)
   deleteCollectionQuery.mockResolvedValue(DELETED)
+  canCreateCollection.mockReset()
+  canCreateCollection.mockResolvedValue(true)
 })
 
 describe("createCollection", () => {
+  it("checks the collection limit for the session user", async () => {
+    await createCollection({ name: "Docs", userId: "user_2" } as never)
+
+    expect(canCreateCollection).toHaveBeenCalledWith("user_1")
+  })
+
+  it("rejects with the upgrade message at the collection limit, writing nothing", async () => {
+    canCreateCollection.mockResolvedValue(false)
+
+    const result = await createCollection({ name: "Docs" })
+
+    expect(result).toEqual({ success: false, error: UPGRADE_COLLECTIONS_MESSAGE })
+    expect(createCollectionQuery).not.toHaveBeenCalled()
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("creates when the limit allows it (Pro, or Free under the limit)", async () => {
+    const result = await createCollection({ name: "Docs" })
+
+    expect(result.success).toBe(true)
+    expect(createCollectionQuery).toHaveBeenCalledOnce()
+  })
+
   it("returns the created collection on success", async () => {
     const result = await createCollection({ name: "Docs", description: "Reference links" })
 

@@ -1,16 +1,31 @@
-# Current Feature
+# Current Feature: Stripe Integration Phase 2 — Integration & UI
 
 ## Status
 
-None
+In Progress
 
 ## Goals
 
-None
+- Webhook logic in `src/lib/billing.ts` (`syncSubscription`, `handleCheckoutCompleted`, `handleStripeEvent`, `syncCheckoutSession`); `POST /api/webhooks/stripe` is a thin shell: no `auth()`, raw body via `request.text()`, `constructEvent` → 400 on missing/bad signature, 200 on success, 500 on handler error
+- Handlers derive state from Stripe (re-retrieve subscriptions, never toggle), so replayed or reordered events are safe; `invoice.payment_failed` logged only, other events ignored
+- `src/actions/billing.ts`: `createCheckoutSession({ interval })` (auth → Zod → load user → reject if Pro → hosted Checkout with `client_reference_id` / `metadata.userId` from the session, existing customer or `customer_email`, promo codes, success/cancel URLs on `/settings`) and `createPortalSession()` (requires `stripeCustomerId`, returns to `/settings`); both `ActionResult`, `getBaseUrl()`, generic error on failure
+- Server-side gating of creation only: `createItem` (item limit, FILE types for Free), `createCollection` (collection limit), `POST /api/upload` → 403 for Free before reading the body; updates, deletes and file downloads stay ungated
+- `POST /api/auth/delete-account` cancels the Stripe subscription first (ignore `resource_missing`, fail on other errors)
+- `/settings` Billing section between Editor and Account: syncs `?checkout=success&session_id=` before loading billing user, subscription details and usage in parallel; new subtitle
+- `BillingCard`: Free (usage, monthly/yearly toggle from homepage price constants, Upgrade to Pro), Pro (interval, Renews/Cancels on, Manage billing), billing disabled message; pending states, one-time checkout toasts, error toasts
+- `PlanProvider` in `DashboardShell` fed by `getUserPlan()`: FILE chips locked with "Pro" link, New button hidden and upgrade prompt on `/items/files` / `/items/images`, sidebar `PRO` badge on FILE types for Free users; optional plan/usage on `/profile`
+- Unit tests: `billing.test.ts` (lib and actions), plus limit tests in `items.test.ts` / `collections.test.ts`; mutation-check the `client_reference_id` check, session-sourced user id and both limit checks
+- `context/project-overview.md`: webhook route moved out of Planned; billing lives on `/settings`
 
 ## Notes
 
-None
+- Builds on Phase 1: `src/lib/usage-limits.ts`, `src/lib/stripe.ts`, `isBillingEnabled()`, `getBillingUser()`, session `isPro`. Reference: `docs/stripe-integration-plan.md` (§2, §4.1, §4.2, §4.5, §4.6, §5.3–5.7, §6.4–6.9, §7, §8)
+- Prerequisites (test mode): "DevStash Pro" product with $8 monthly / $72 yearly prices, `sk_test_` key, Customer Portal configured (payment method, invoices, cancel at period end, switch prices, return URL `/settings`), Stripe CLI `stripe listen --forward-to localhost:3000/api/webhooks/stripe` with its `whsec_` in `STRIPE_WEBHOOK_SECRET`, `BILLING_ENABLED=true` in `.env`
+- Do not read `current_period_end` from the subscription or `invoice.subscription` (moved in API `2025-03-31.basil`); use `items.data[0].current_period_end`
+- `syncSubscription` nulls `stripeSubscriptionId` when `canceled`; unknown customer updates nothing; `past_due` keeps Pro
+- UI hints are convenience only — the server is the boundary
+- Verification: test cards 4242 (success), 9995 (decline), 3155 (3-D Secure); upgrade monthly and yearly, declined/cancelled Checkout stay Free, portal switch and cancel, subscription deleted → Free, re-subscribe reuses customer, unsigned webhook 400, another user's `session_id` ignored, gating at 50 items / 3 collections, direct upload 403, existing files still download, Pro account deletion cancels the subscription, billing card at 1440/375px, `BILLING_ENABLED` unset → everyone Pro
+- Spec: `context/features/stripe-phase-2-spec.md`
 
 ## History
 

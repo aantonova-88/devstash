@@ -19,6 +19,7 @@ import {
   type FavoriteState,
   type SetFavoriteInput,
 } from "@/lib/validation/favorite"
+import { UPGRADE_COLLECTIONS_MESSAGE, canCreateCollection } from "@/lib/usage-limits"
 import type { ActionResult } from "@/actions/items"
 import type {
   CollectionSummary,
@@ -48,6 +49,10 @@ export async function createCollection(
     const parsed = createCollectionSchema.safeParse(input)
     if (!parsed.success) {
       return { success: false, error: parsed.error.issues[0].message }
+    }
+
+    if (!(await canCreateCollection(session.user.id))) {
+      return { success: false, error: UPGRADE_COLLECTIONS_MESSAGE }
     }
 
     const collection = await createCollectionQuery(session.user.id, parsed.data)

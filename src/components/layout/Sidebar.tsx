@@ -22,6 +22,7 @@ import { ICON_MAP } from "@/lib/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { UserAvatar } from "@/components/ui/user-avatar"
+import { usePlan } from "@/components/billing/PlanContext"
 import type { SidebarItemType } from "@/lib/db/items"
 import type { CollectionWithMeta } from "@/lib/db/collections"
 
@@ -323,6 +324,7 @@ function SidebarInner({
   user: SidebarUser
 }) {
   const [collectionsOpen, setCollectionsOpen] = useState(true)
+  const { isPro } = usePlan()
 
   const favoriteCollections = collections.filter((c) => c.isFavorite)
   const recentCollections = collections.filter((c) => !c.isFavorite)
@@ -378,7 +380,8 @@ function SidebarInner({
           {!collapsed && <SectionHeader label="Item Types" showPlus />}
           <div className="space-y-0.5">
             {itemTypes.map((type) => {
-              const isPro = type.category === "FILE"
+              // Free users see a PRO badge on File and Image instead of a count.
+              const locked = !isPro && type.category === "FILE"
               return (
                 <NavItem
                   key={type.id}
@@ -386,8 +389,8 @@ function SidebarInner({
                   icon={ICON_MAP[type.icon] ?? File}
                   label={type.name}
                   iconColor={type.color}
-                  count={isPro ? null : type.count}
-                  badge={isPro ? "PRO" : undefined}
+                  count={locked ? null : type.count}
+                  badge={locked ? "PRO" : undefined}
                   collapsed={collapsed}
                 />
               )

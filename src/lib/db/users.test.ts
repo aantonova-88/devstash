@@ -131,13 +131,18 @@ describe("updateEditorPreferences", () => {
 
 describe("getBillingUser", () => {
   it("selects only the billing fields of the given user", async () => {
-    const row = { isPro: true, stripeCustomerId: "cus_1", stripeSubscriptionId: "sub_1" }
+    const row = {
+      email: "demo@devstash.io",
+      isPro: true,
+      stripeCustomerId: "cus_1",
+      stripeSubscriptionId: "sub_1",
+    }
     findUnique.mockResolvedValue(row)
 
     expect(await getBillingUser("user_1")).toEqual(row)
     expect(findUnique).toHaveBeenCalledWith({
       where: { id: "user_1" },
-      select: { isPro: true, stripeCustomerId: true, stripeSubscriptionId: true },
+      select: { email: true, isPro: true, stripeCustomerId: true, stripeSubscriptionId: true },
     })
   })
 
