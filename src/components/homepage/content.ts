@@ -7,6 +7,7 @@ import {
   Terminal,
   type LucideIcon,
 } from "lucide-react"
+import { FREE_COLLECTION_LIMIT, FREE_ITEM_LIMIT } from "@/lib/plan-limits"
 
 /** Item type accent colors; each maps to a `--color-type-*` token in globals.css. */
 export type TypeColor =
@@ -117,8 +118,8 @@ export const YEARLY_SAVING_PERCENT = Math.round(
 )
 
 export const FREE_PLAN_FEATURES = [
-  "50 items",
-  "3 collections",
+  `${FREE_ITEM_LIMIT} items`,
+  `${FREE_COLLECTION_LIMIT} collections`,
   "Snippets, prompts, notes, commands & links",
   "Instant search",
 ]

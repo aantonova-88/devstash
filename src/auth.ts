@@ -20,6 +20,28 @@ class RateLimitedError extends CredentialsSignin {
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
   ...authConfig,
+  // Overrides only jwt/session; the edge-safe `authorized` callback comes from
+  // authConfig, so the middleware never imports Prisma.
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt({ token, user }) {
+      if (user) token.id = user.id
+      // Re-read on every request so a webhook's change shows up without a new sign-in.
+      if (token.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id },
+          select: { isPro: true },
+        })
+        token.isPro = dbUser?.isPro ?? false
+      }
+      return token
+    },
+    session({ session, token }) {
+      if (token.id) session.user.id = token.id
+      session.user.isPro = token.isPro === true
+      return session
+    },
+  },
   providers: [
     GitHub({
       allowDangerousEmailAccountLinking: true,

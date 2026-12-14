@@ -8,7 +8,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { user: { findUnique, update } },
 }))
 
-const { getEditorPreferences, getProfileUser, updateEditorPreferences } = await import(
+const { getBillingUser, getEditorPreferences, getProfileUser, updateEditorPreferences } = await import(
   "@/lib/db/users"
 )
 
@@ -126,5 +126,23 @@ describe("updateEditorPreferences", () => {
     await expect(updateEditorPreferences("user_1", { minimap: true })).rejects.toThrow(
       "connection lost"
     )
+  })
+})
+
+describe("getBillingUser", () => {
+  it("selects only the billing fields of the given user", async () => {
+    const row = { isPro: true, stripeCustomerId: "cus_1", stripeSubscriptionId: "sub_1" }
+    findUnique.mockResolvedValue(row)
+
+    expect(await getBillingUser("user_1")).toEqual(row)
+    expect(findUnique).toHaveBeenCalledWith({
+      where: { id: "user_1" },
+      select: { isPro: true, stripeCustomerId: true, stripeSubscriptionId: true },
+    })
+  })
+
+  it("returns null for an unknown user", async () => {
+    findUnique.mockResolvedValue(null)
+    expect(await getBillingUser("missing")).toBeNull()
   })
 })
