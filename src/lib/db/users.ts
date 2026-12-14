@@ -14,6 +14,12 @@ export interface ProfileUser {
   hasPassword: boolean
 }
 
+export interface BillingUser {
+  isPro: boolean
+  stripeCustomerId: string | null
+  stripeSubscriptionId: string | null
+}
+
 // The password hash is read only to derive `hasPassword` and never leaves this
 // function.
 export async function getProfileUser(userId: string): Promise<ProfileUser | null> {
@@ -60,4 +66,12 @@ export async function updateEditorPreferences(
     select: { id: true },
   })
   return editorPreferences
+}
+
+/** The user's plan flag and Stripe ids, or `null` when the user no longer exists. */
+export async function getBillingUser(userId: string): Promise<BillingUser | null> {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: { isPro: true, stripeCustomerId: true, stripeSubscriptionId: true },
+  })
 }

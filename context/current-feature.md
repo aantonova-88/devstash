@@ -1,16 +1,32 @@
-# Current Feature
+# Current Feature: Stripe Integration — Phase 1: Core Infrastructure
 
 ## Status
 
-None
+In Progress
 
 ## Goals
 
-None
+- `isBillingEnabled()` in `src/lib/features.ts` reading `BILLING_ENABLED` (unset → on in production, off in development; `"true"` case-insensitive enables) and `isProUser(user)` (true when billing disabled, else `user.isPro`)
+- New `src/lib/usage-limits.ts`: `FREE_ITEM_LIMIT = 50`, `FREE_COLLECTION_LIMIT = 3`, `UPGRADE_ITEMS_MESSAGE` / `UPGRADE_COLLECTIONS_MESSAGE` / `UPGRADE_FILES_MESSAGE` built from the constants; `cache()`-wrapped `getUserPlan(userId)` reading `isPro` from the DB through `isProUser()` (missing user → Free); `canCreateItem` / `canCreateCollection` (Pro short-circuits without counting; Free counts scoped by `userId`, allowed while below the limit); `getUsage(userId)` → `{ items, collections }`
+- `FREE_PLAN_FEATURES` in `src/components/homepage/content.ts` builds "50 items" / "3 collections" from the constants
+- `npm install stripe`; new `src/lib/stripe.ts` with lazy `getStripe()` (throws without `STRIPE_SECRET_KEY`, `apiVersion` unset), `BillingInterval`, `priceIdFor(interval)` (`STRIPE_PRICE_ID_MONTHLY` / `STRIPE_PRICE_ID_YEARLY`, throws when missing), `isProStatus(status)` (`active` / `trialing` / `past_due`), `stripeId(value)`
+- `getBillingUser(userId)` in `src/lib/db/users.ts` → `{ isPro, stripeCustomerId, stripeSubscriptionId }` or `null`, selecting only those fields
+- Session sync in `src/auth.ts`: `callbacks` spreading `authConfig.callbacks`, `jwt` re-reading `isPro` from the DB whenever `token.id` is set, `session` setting `session.user.isPro = token.isPro === true`; `auth.config.ts` unchanged so middleware stays Prisma-free; `next-auth.d.ts` gains `isPro` on `Session.user` and `id?` / `isPro?` on `JWT`
+- Env: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_MONTHLY`, `STRIPE_PRICE_ID_YEARLY`, `BILLING_ENABLED` in `.env.example` / `.env` / `.env.production` (parity); drop `STRIPE_PUBLISHABLE_KEY`; update `context/project-overview.md` §12 env block and replace the `isProUser` sketch
+- Unit tests: `usage-limits.test.ts`, `features.test.ts`, `stripe.test.ts`, `db/users.test.ts` per the spec table; mutation-check the Pro short-circuit, `<` → `<=`, and dropping `userId` from a count
+- `npm run test`, `npm run lint`, `npm run build` pass
 
 ## Notes
 
-None
+- No user-visible change: nothing calls the limits yet; enforcement, webhooks, checkout, gating and UI are Phase 2
+- No network calls to Stripe and no Stripe CLI in this phase
+- No migration — `isPro`, `stripeCustomerId`, `stripeSubscriptionId` already exist on `User`
+- The plan's `src/lib/plan.ts` is named `usage-limits.ts` here
+- `session.user.isPro` is display-only; enforcement uses `getUserPlan()`
+- With billing unset in development the app must behave exactly as before
+- Verification: flip `isPro` for the demo user on the **development** branch only and confirm `session.user.isPro` follows on the next request (temporary log or profile page, then remove)
+- Reference: `docs/stripe-integration-plan.md` §4.3, §4.4, §4.7, §5.1, §5.2, §5.8, §6.1–6.3, §6.10
+- Spec: `context/features/stripe-phase-1-spec.md`
 
 ## History
 

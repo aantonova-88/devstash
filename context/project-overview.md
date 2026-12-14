@@ -530,17 +530,11 @@ if (!user.isPro) {
 }
 ```
 
-### Pro Gate — During Development
+### Pro Gate — Billing Flag
 
-During development, treat all users as Pro. The `isProUser` helper is planned but not yet implemented — `src/lib/features.ts` currently only exports `isEmailVerificationEnabled()`. When the gate lands, follow the same env-driven pattern:
+`src/lib/features.ts` exports `isBillingEnabled()`, read from `BILLING_ENABLED` like `isEmailVerificationEnabled()`: unset → on in production, off in development; otherwise `"true"` (case-insensitive) turns it on. `isProUser(user)` returns `true` while billing is off, so every user is Pro, and `user.isPro` otherwise. Set `BILLING_ENABLED=true` locally to exercise the Free limits.
 
-```ts
-// src/lib/features.ts
-export function isProUser(user: User): boolean {
-  if (process.env.NODE_ENV === 'development') return true
-  return user.isPro
-}
-```
+The limits and checks live in `src/lib/usage-limits.ts` (`getUserPlan`, `canCreateItem`, `canCreateCollection`, `getUsage`); the numbers and upgrade messages are in `src/lib/plan-limits.ts`, which has no server imports so the homepage can share them. `getUserPlan()` reads `isPro` from the database; `session.user.isPro` is for display only.
 
 ### Testing
 
@@ -608,12 +602,12 @@ R2_PUBLIC_URL=       # currently unused — the bucket is private and files go t
 # OpenAI (planned — not yet wired)
 OPENAI_API_KEY=
 
-# Stripe (planned — not yet wired)
+# Stripe (server SDK in src/lib/stripe.ts; checkout and webhooks not yet wired)
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
-STRIPE_PRO_MONTHLY_PRICE_ID=
-STRIPE_PRO_YEARLY_PRICE_ID=
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
+STRIPE_PRICE_ID_MONTHLY=
+STRIPE_PRICE_ID_YEARLY=
+BILLING_ENABLED=     # "true" | "false"; defaults: on in prod, off in dev
 ```
 
 ---
